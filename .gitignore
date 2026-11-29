@@ -3,8 +3,8 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
-data/
-runs/
+/data/
+/runs/
 *.pt
 *.ckpt
 .DS_Store
