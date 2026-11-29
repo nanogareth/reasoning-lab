@@ -14,8 +14,8 @@ Operating rules for AI collaborators working in this repository.
    - *Explore mode*: fast diagnostics via CLI overrides; no new plan docs, config
      directories, or bespoke report scripts.
    - *Confirm mode*: only after a baseline trains reliably; record hypothesis, metric,
-     statistical power / seed count, and kill bar in \docs/LAB_NOTEBOOK.md\ before running.
-5. **One thesis per repo.** Compare every proposed task against \docs/THESIS.md\. If an
+     statistical power / seed count, and kill bar in `docs/LAB_NOTEBOOK.md` before running.
+5. **One thesis per repo.** Compare every proposed task against `docs/THESIS.md`. If an
    idea is a tangent, say so explicitly and recommend a separate repository.
 6. **Honest options, no rubber-stamping.** When presenting forks, state the strongest
    argument *against* each option and clearly separate verified facts from assumptions.
@@ -23,6 +23,6 @@ Operating rules for AI collaborators working in this repository.
    - Choose architecture, positional scheme, regularization, and data representation for
      the specific problem—never inherit defaults blindly from prior projects.
    - Profile early, save resumable checkpoints, and keep fast automated split/sanity checks.
-   - Log \git_commit\, \git_dirty\, and config in run metadata; never let reproducibility
-     hashing block fixing bugs in \src/\.
-   - Keep \docs/\ to three living files (\THESIS.md\, \DECISIONS.md\, \LAB_NOTEBOOK.md\).
+   - Log `git_commit`, `git_dirty`, and config in run metadata; never let reproducibility
+     hashing block fixing bugs in `src/`.
+   - Keep `docs/` to three living files (`THESIS.md`, `DECISIONS.md`, `LAB_NOTEBOOK.md`).
