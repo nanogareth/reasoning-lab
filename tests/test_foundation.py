@@ -36,6 +36,19 @@ def test_rope_preserves_norms_and_relative_dot_products():
     assert torch.allclose(dots, dots_s, atol=1e-4)
 
 
+def test_rope_dtype_switch_does_not_grow_cache():
+    rope = RoPE(d_head=16, max_len=64)
+    x_fp32 = torch.randn(1, 2, 16, 16, dtype=torch.float32)
+    x_bf16 = x_fp32.to(torch.bfloat16)
+
+    for _ in range(6):
+        rope(x_bf16)
+        rope(x_fp32)
+
+    assert rope.cos.shape[0] == 64
+    assert rope.sin.shape[0] == 64
+
+
 def test_make_adamw_excludes_embeddings_norms_and_biases():
     class Tiny(nn.Module):
         def __init__(self) -> None:
