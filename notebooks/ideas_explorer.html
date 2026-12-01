@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>reasoning-lab — Mechanism & Failure-Mode Explorer</title>
+<style>
+  :root {
+    color-scheme: light dark;
+
+    --bg-light: #f7f8fa;
+    --surface-light: #ffffff;
+    --surface-alt-light: #eef1f6;
+    --border-light: #d5dce6;
+    --text-light: #18202c;
+    --muted-light: #526075;
+    --accent-light: #1d4ed8;
+    --accent-soft-light: #dbeafe;
+    --teal-light: #0f766e;
+    --coral-light: #c2410c;
+    --amber-light: #b45309;
+    --purple-light: #7e22ce;
+
+    --bg-dark: #0f141d;
+    --surface-dark: #161d29;
+    --surface-alt-dark: #1e2736;
+    --border-dark: #2c384d;
+    --text-dark: #e6ecf5;
+    --muted-dark: #97a6bc;
+    --accent-dark: #60a5fa;
+    --accent-soft-dark: #1e3a5f;
+    --teal-dark: #2dd4bf;
+    --coral-dark: #fb923c;
+    --amber-dark: #fbbf24;
+    --purple-dark: #c084fc;
+
+    --bg: var(--bg-light);
+    --surface: var(--surface-light);
+    --surface-alt: var(--surface-alt-light);
+    --border: var(--border-light);
+    --text: var(--text-light);
+    --muted: var(--muted-light);
+    --accent: var(--accent-light);
+    --accent-soft: var(--accent-soft-light);
+    --teal: var(--teal-light);
+    --coral: var(--coral-light);
+    --amber: var(--amber-light);
+    --purple: var(--purple-light);
+
+    @media (prefers-color-scheme: dark) {
+      --bg: var(--bg-dark);
+      --surface: var(--surface-dark);
+      --surface-alt: var(--surface-alt-dark);
+      --border: var(--border-dark);
+      --text: var(--text-dark);
+      --muted: var(--muted-dark);
+      --accent: var(--accent-dark);
+      --accent-soft: var(--accent-soft-dark);
+      --teal: var(--teal-dark);
+      --coral: var(--coral-dark);
+      --amber: var(--amber-dark);
+      --purple: var(--purple-dark);
+    }
+
+    @supports (color: light-dark(white, black)) {
+      --bg: light-dark(var(--bg-light), var(--bg-dark));
+      --surface: light-dark(var(--surface-light), var(--surface-dark));
+      --surface-alt: light-dark(var(--surface-alt-light), var(--surface-alt-dark));
+      --border: light-dark(var(--border-light), var(--border-dark));
+      --text: light-dark(var(--text-light), var(--text-dark));
+      --muted: light-dark(var(--muted-light), var(--muted-dark));
+      --accent: light-dark(var(--accent-light), var(--accent-dark));
+      --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+      --teal: light-dark(var(--teal-light), var(--teal-dark));
+      --coral: light-dark(var(--coral-light), var(--coral-dark));
+      --amber: light-dark(var(--amber-light), var(--amber-dark));
+      --purple: light-dark(var(--purple-light), var(--purple-dark));
+    }
+
+    accent-color: var(--accent);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .wrap {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 20px 24px 48px;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.45rem;
+    letter-spacing: -0.01em;
+  }
+
+  .subtitle {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+
+  .stat-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 0.82rem;
+  }
+
+  .pill strong {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    color: var(--accent);
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .tab-btn {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 15px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .tab-btn:hover { background: var(--surface-alt); }
+  .tab-btn[aria-selected="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .tab-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+
+  .card h2 {
+    margin: 0 0 4px;
+    font-size: 1.05rem;
+  }
+
+  .card .note {
+    margin: 0 0 12px;
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    background: var(--surface-alt);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    font-size: 0.86rem;
+  }
+
+  .ctrl {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ctrl output, .mono {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-weight: 600;
+  }
+
+  select {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 0.85rem;
+  }
+
+  input[type="range"] {
+    width: 150px;
+    cursor: pointer;
+  }
+
+  @supports not (accent-color: auto) {
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: -4.5px;
+    }
+  }
+
+  canvas {
+    width: 100%;
+    height: 300px;
+    display: block;
+  }
+
+  canvas.tall { height: 340px; }
+  canvas.short { height: 240px; }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 0.81rem;
+    color: var(--muted);
+  }
+
+  .leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .kpi {
+    background: var(--surface-alt);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+
+  .kpi .lbl {
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+
+  .kpi .val {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 1.02rem;
+    font-weight: 700;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    margin-top: 8px;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th { color: var(--muted); font-weight: 600; }
+
+  .kripke-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 8px;
+  }
+
+  .trace-table th, .trace-table td {
+    text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    padding: 4px 6px;
+  }
+
+  .cell-T { background: rgba(15, 118, 110, 0.22); color: var(--teal); font-weight: 700; }
+  .cell-F { background: rgba(194, 65, 12, 0.22); color: var(--coral); font-weight: 700; }
+  .cell-U { background: rgba(180, 83, 9, 0.24); color: var(--amber); font-weight: 700; }
+  .row-active { outline: 2px solid var(--accent); }
+
+  @media (max-width: 720px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .kripke-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>reasoning-lab — Mechanism &amp; Failure-Mode Explorer</h1>
+      <p class="subtitle">Exact NumPy simulations computed by <code>scripts/idea_sims.py</code> — offline interactive inspection before locking <code>docs/THESIS.md</code>.</p>
+    </div>
+    <div class="stat-strip" id="top-stats"></div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Simulation Modules">
+    <button class="tab-btn" role="tab" aria-selected="true" aria-controls="tab-1" id="btn-1">1. Memory &amp; Binding</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-2" id="btn-2">2. Negation &amp; Subversion</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-3" id="btn-3">3. Task Structure</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-4" id="btn-4">4. Capacity &amp; Floors</button>
+  </nav>
+
+  <!-- TAB 1 -->
+  <section class="panel active" id="tab-1" role="tabpanel" aria-labelledby="btn-1">
+    <div class="grid-2">
+      <div class="card">
+        <h2>1A. Superposition Binding Capacity vs Load (L / d_h)</h2>
+        <p class="note">Top-1 filler retrieval over 20 vocab atoms. Additive superposition collapses immediately at L &ge; 2; HRR tracks the Hiratani–Sompolinsky crosstalk bound; TPR wins at the same d_h only because its state matrix holds d_h&sup2; scalars.</p>
+        <div class="controls">
+          <label class="ctrl">Head dim d_h:
+            <input type="range" id="s-dh" min="0" max="4" step="1" value="2">
+            <output id="o-dh">64</output>
+          </label>
+          <span class="ctrl">Matched TPR dim: <output id="o-tpr-sq">8</output></span>
+        </div>
+        <canvas id="c-binding"></canvas>
+        <div class="legend" id="leg-binding"></div>
+      </div>
+
+      <div class="card">
+        <h2>1B. Selective Belief Revision (Overwrite vs Ghost vs Collateral)</h2>
+        <p class="note">Updating role_1 from v_old to v_new alongside 6 background roles (d=64). PRISM tanh gating flips the sign of v_new without erasing v_old; global decay erases background roles; the Delta Rule cleanly overwrites role_1 at &beta; = 1.</p>
+        <div class="controls">
+          <label class="ctrl">Update rule:
+            <select id="sel-rev-mode">
+              <option value="delta_rule">Delta rule: S + &beta; k(v_new &minus; k&top;S)</option>
+              <option value="prism_tanh">PRISM tanh gate: S + g &middot; k v_new&top;</option>
+              <option value="global_decay">Global decay: (1&minus;&lambda;)S + k v_new&top;</option>
+            </select>
+          </label>
+          <label class="ctrl"><span id="lbl-rev-param">&beta;</span>:
+            <input type="range" id="s-rev" min="0" max="20" step="1" value="10">
+            <output id="o-rev">1.00</output>
+          </label>
+        </div>
+        <canvas id="c-revision"></canvas>
+        <div class="legend" id="leg-revision"></div>
+        <div class="kpi-row" id="kpi-revision"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1C. Single-Query Retrieval Spectrum Across 20 Vocab Atoms (d = 64, L = 8)</h2>
+      <p class="note">Dot-product similarity between unbound memory and all 20 vocab prototypes. Atom 0 is the true target; atoms 1–7 are fillers bound to other roles; atoms 8–19 are unbound.</p>
+      <div class="controls">
+        <label class="ctrl">Memory mechanism:
+          <select id="sel-profile">
+            <option value="scores_hrr">HRR circular convolution (state = 64)</option>
+            <option value="scores_tpr">TPR outer product (state = 4,096)</option>
+            <option value="scores_add">Plain additive residual (state = 64)</option>
+          </select>
+        </label>
+      </div>
+      <canvas id="c-profile" class="short"></canvas>
+      <div class="legend" id="leg-profile"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2 -->
+  <section class="panel" id="tab-2" role="tabpanel" aria-labelledby="btn-2">
+    <div class="grid-2">
+      <div class="card">
+        <h2>2A. Subtractive Attention (DiffTransformer / SAFER vs Untied Heads)</h2>
+        <p class="note">Common-mode distractor cancellation via w = &alpha; &minus; &lambda;&beta;. Numerically, SAFER W_O(&Sigma;&alpha;v &minus; &Sigma;&beta;Sv) equals two untied heads with W_O2 = &minus;W_O S to machine precision.</p>
+        <div class="controls">
+          <label class="ctrl">Subtraction strength &lambda;:
+            <input type="range" id="s-lam" min="0" max="24" step="1" value="16">
+            <output id="o-lam">0.80</output>
+          </label>
+        </div>
+        <canvas id="c-subattn"></canvas>
+        <div class="legend" id="leg-subattn"></div>
+        <div class="kpi-row" id="kpi-subattn"></div>
+      </div>
+
+      <div class="card">
+        <h2>2B. PRISM tanh Gate Gradient Starvation at Initialization</h2>
+        <p class="note">Relative gradient norm ||&part;L/&part;U|| reaching attention outputs at step 0 (d_slot = 32). With zero bias and standard &sigma;_g = 0.02 init, tanh(H W_g) sits near 0 and attenuates gradients by ~10&times;, unlike sigmoid (0.5) or standard residual (1.0).</p>
+        <div class="controls">
+          <label class="ctrl">Sweep axis:
+            <select id="sel-gate-axis">
+              <option value="scale">Init std &sigma;_g (at bias b = 0)</option>
+              <option value="bias">Gate bias b_g (at &sigma;_g = 0.02)</option>
+            </select>
+          </label>
+        </div>
+        <canvas id="c-gategrad"></canvas>
+        <div class="legend" id="leg-gategrad"></div>
+        <div class="kpi-row" id="kpi-gategrad"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3 -->
+  <section class="panel" id="tab-3" role="tabpanel" aria-labelledby="btn-3">
+    <div class="card" style="margin-bottom:18px;">
+      <h2>3A. Exact 5-Atom Boolean Walsh–Hadamard Spectrum (32 Characters &chi;_S)</h2>
+      <p class="note">Exact Fourier decomposition over all 32 valuations of (p, q, r, s, t). Notice how implication has a large DC bias (f&#x0302;(&empty;) = +0.5), negating a formula flips every coefficient sign, and 5-atom parity concentrates 100% energy on one degree-5 character.</p>
+      <div class="controls">
+        <label class="ctrl">Formula:
+          <select id="sel-formula"></select>
+        </label>
+      </div>
+      <canvas id="c-walsh" class="tall"></canvas>
+      <div class="kpi-row" id="kpi-walsh"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>3B. Krohn–Rhodes / Barrington Complexity Ladder (R0..S5)</h2>
+        <p class="note">Programmatically computed group orders and commutator derived series. Solvable groups (R0..F20) admit constant-depth TC&sup0; shortcuts; non-solvable A5/S5 stall at [G,G] = A5 and require &Omega;(log k) parallel depth or O(k) serial steps.</p>
+        <div class="controls">
+          <label class="ctrl">Chain length k highlight:
+            <input type="range" id="s-klen" min="0" max="5" step="1" value="3">
+            <output id="o-klen">16</output>
+          </label>
+        </div>
+        <canvas id="c-kr"></canvas>
+        <div class="legend" id="leg-kr"></div>
+        <table id="tbl-kr"></table>
+      </div>
+
+      <div class="card">
+        <h2>3C. Kripke 3-Valued Fixed Points vs Classical Synchronous Oscillation</h2>
+        <p class="note">Strong Kleene iteration from all-&perp; is monotone and always converges in &le; n steps. Select "Mutual negation" to see a 2-fixed-point consistent system oscillate forever under classical updates, refuting oscillation-as-paradox.</p>
+        <div class="controls">
+          <label class="ctrl">System:
+            <select id="sel-kripke"></select>
+          </label>
+          <label class="ctrl">Step t:
+            <input type="range" id="s-kstep" min="0" max="8" step="1" value="4">
+            <output id="o-kstep">4</output>
+          </label>
+        </div>
+        <div id="kripke-meta" class="note"></div>
+        <div class="kripke-grid" id="kripke-tables"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4 -->
+  <section class="panel" id="tab-4" role="tabpanel" aria-labelledby="btn-4">
+    <div class="grid-2">
+      <div class="card">
+        <h2>4A. Random-Init Metric Floor Trap (Untrained vs Trained)</h2>
+        <p class="note">Independent untrained MLPs evaluated on 5-atom Boolean inputs score high raw cross-seed Walsh cosine even without DC. Subtracting mismatched formula pairs drives the untrained floor to ~0.00 while preserving learned signal.</p>
+        <canvas id="c-floors" class="tall"></canvas>
+        <div class="legend" id="leg-floors"></div>
+      </div>
+
+      <div class="card">
+        <h2>4B. Fixed-Budget Slot Fragmentation (d_total = 128)</h2>
+        <p class="note">Slicing d_total = 128 into k hard slots shrinks per-slot dimension to 128/k and creates k&sup2; attention maps per layer. Compare single-slot collision vs oracle-balanced routing and inspect Option A's routing/gate parameter share.</p>
+        <div class="controls">
+          <label class="ctrl">Slot count k:
+            <input type="range" id="s-kslots" min="0" max="4" step="1" value="2">
+            <output id="o-kslots">4 (d_s = 32)</output>
+          </label>
+        </div>
+        <canvas id="c-frag"></canvas>
+        <div class="legend" id="leg-frag"></div>
+        <div class="kpi-row" id="kpi-frag"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const DATA = {"binding_capacity":{"d_list":[16,32,64,128,256],"L_list":[1,2,4,6,8,12,16,24,32],"vocab_size":20,"trials":80,"curves":{"16":{"d":16,"d_tpr_matched":4,"additive":[0.9625,0.4625,0.2375,0.2375,0.25,0.15,0.075,0.075,0.075],"hrr":[1.0,0.975,0.6125,0.425,0.425,0.275,0.175,0.175,0.175],"tpr_same_d":[1.0,1.0,1.0,0.9875,0.9875,0.9125,0.85,0.675,0.7],"tpr_matched_state":[1.0,0.7625,0.5875,0.3125,0.3375,0.2125,0.1875,0.1875,0.125],"hiratani_theory":[1.0,0.8673996650787947,0.5654865646800875,0.42416533012408125,0.34704936389283464,0.26551011037533345,0.22267625299788382,0.17771123925784146,0.1539252294379941],"snr_hrr":[4.088131582452174,3.0156736111507803,2.2404668849283484,1.6585940793035021,1.5920029260370385,1.1982903668478486,0.9266810230325379,0.9224612798346543,0.7576255701749675],"snr_tpr":[4.088131582452175,3.9895845650487782,3.6792473947696793,3.399571644804909,3.1571995270319584,2.9802324746609656,2.5011428099021957,2.177784058903907,2.1508843288222748]},"32":{"d":32,"d_tpr_matched":6,"additive":[0.975,0.5125,0.225,0.225,0.125,0.15,0.1125,0.125,0.15],"hrr":[1.0,1.0,0.8125,0.6875,0.5125,0.425,0.45,0.25,0.2625],"tpr_same_d":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.9875,0.9375],"tpr_matched_state":[1.0,0.925,0.75,0.525,0.475,0.375,0.2875,0.2625,0.275],"hiratani_theory":[1.0,0.990635238043132,0.8346493844526691,0.6736619437205517,0.5614016956614671,0.42660379992432684,0.3507447868294459,0.2690107845066981,0.22558084604492679],"snr_hrr":[5.753985793156309,4.043470465013764,2.636331689945637,2.344769404989139,2.2222440538750434,1.4735775476290194,1.5026819818640946,1.1611671946063948,1.2198752926942846],"snr_tpr":[5.7539857931563105,5.517350645129953,5.175637007724377,4.94935022296536,4.59110076119829,4.27025159411644,3.9425253215329077,3.6223621311465024,3.4797733669063837]},"64":{"d":64,"d_tpr_matched":8,"additive":[1.0,0.4625,0.325,0.225,0.1875,0.1375,0.1625,0.1625,0.0875],"hrr":[1.0,1.0,1.0,0.9625,0.775,0.6375,0.5875,0.35,0.3125],"tpr_same_d":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"tpr_matched_state":[1.0,0.9875,0.9125,0.8125,0.7,0.55,0.45,0.2875,0.3875],"hiratani_theory":[1.0,0.9999635594743446,0.9813554125670156,0.9100441504275388,0.8209774468242795,0.6676865113158461,0.5596233747111239,0.4277377808654462,0.35249361532785806],"snr_hrr":[7.650725014917287,5.727819152277506,4.139066912188052,3.474575156659802,2.876748746712555,2.2751616465895346,2.177138588761974,1.5305887054427858,1.3136911094783528],"snr_tpr":[7.650725014917287,7.3066156642622735,7.233823249088457,6.880648969897391,6.590730468838902,5.830890984892579,5.697602879672945,5.115836158017562,4.6661077634613015]},"128":{"d":128,"d_tpr_matched":11,"additive":[1.0,0.6,0.2875,0.325,0.2875,0.1625,0.075,0.1625,0.075],"hrr":[1.0,1.0,1.0,0.9875,0.975,0.9125,0.7625,0.675,0.525],"tpr_same_d":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"tpr_matched_state":[1.0,1.0,1.0,0.9875,0.85,0.8,0.65,0.5,0.4375],"hiratani_theory":[1.0,0.9999999977013683,0.9998259529295934,0.9948062461028062,0.9759292644354521,0.9023480888852735,0.8146998852854214,0.6649190946768425,0.5587896425958991],"snr_hrr":[12.086545752287863,8.481380736928099,5.500980799761182,4.584158855151809,4.05683454295316,3.406093213454314,2.964937328655321,2.4347830668082375,1.9996856092815636],"snr_tpr":[12.086545752287861,11.967865040088117,11.518797250381075,10.95656755446089,10.201962640227816,9.179061449068008,9.181334570654464,7.920764741504486,7.588144497560695]},"256":{"d":256,"d_tpr_matched":16,"additive":[1.0,0.5,0.2625,0.2375,0.275,0.2,0.175,0.1875,0.0625],"hrr":[1.0,1.0,1.0,1.0,1.0,1.0,0.975,0.875,0.8],"tpr_same_d":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"tpr_matched_state":[1.0,1.0,0.9875,1.0,0.9875,0.925,0.825,0.6625,0.6],"hiratani_theory":[1.0,0.9999999983154645,0.9999999844128998,0.9999868824326519,0.999679024192487,0.9934581979493853,0.9730881383696871,0.8986157770583475,0.8116878383701255],"snr_hrr":[16.182111580821477,11.23236733485396,7.9283982737339045,6.678207965519757,5.557918261708665,4.665762705513895,4.111862940437274,3.301906964807707,2.944355412948831],"snr_tpr":[16.182111580821477,15.953289256337497,14.96359104398728,14.441088523309555,14.037757601606286,12.699213528791963,12.248973827870955,11.100477041717378,10.199762615598818]}},"sample_profiles":{"d":64,"L":8,"target_idx":0,"bound_indices":[0,1,2,3,4,5,6,7],"scores_hrr":[1.07378581580813,-0.2973111672555628,-0.1501707256548918,-0.31131131115940014,0.12987291227117864,-0.20550885017158424,0.12959601508533858,-0.20532421393836156,0.05599436742944239,0.5150365814639571,0.23076389293713903,-0.4057448457280734,0.33705886818609915,0.11250596412085767,0.267515562264829,0.28715700914133957,-0.0025140359300296067,0.35168139332506604,0.12442129789157917,-0.086013323705781],"scores_add":[0.6058567251974283,1.2884154622432515,1.0794838489868395,0.2772871131467767,1.2494992234435112,1.2341775967249655,1.2761832952771872,1.244979675394429,-0.36487762934009005,0.0398426382002518,0.4297594368862995,0.09547357381730814,0.10641285048670943,-0.39720082839747217,-0.28290815159398963,-0.2748913668073227,0.04870760622676011,0.31903478242398686,-0.9465150012177814,-0.14797429506390047],"scores_tpr":[1.0027269921837139,-0.027807918471763726,-0.11185082137165162,-0.03654803950317747,0.2533576787344945,0.1114010153475685,-0.34887437386543907,-0.1502440906112113,0.11087900323806008,0.11434504633660436,0.07098872665492148,-0.06575202663725327,-0.038372194647185394,0.013138550515964638,-0.09285799001438878,0.04637253094824676,0.09549554377747814,-0.06690268071552795,-0.18206710837567364,0.01847053478411352]}},"belief_revision":{"d":64,"L_bg":6,"g_grid":[-1.0,-0.9,-0.8,-0.7,-0.6,-0.5,-0.4,-0.3,-0.2,-0.1,0.0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0],"lam_grid":[0.0,0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7,0.75,0.8,0.85,0.9,0.95,1.0],"beta_grid":[0.0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0,1.1,1.2,1.3,1.4,1.5,1.6,1.7,1.8,1.9,2.0],"prism_tanh":{"cos_new":[-0.6921551187273467,-0.6527391950479946,-0.6087720220574203,-0.55336403080852,-0.5062524504471752,-0.43313697802754075,-0.3578552800782798,-0.26911439901707024,-0.18306627520309368,-0.09847948489959638,0.0053973490820584434,0.10151602584574601,0.18693054830101724,0.2710234920994291,0.359294173558549,0.42621177990953407,0.49726570082843413,0.557041371727282,0.6068810007571518,0.6543249275829544,0.6909071671623869],"cos_old":[0.6911242532967402,0.7224917280060215,0.7570258509954467,0.8010638597621818,0.8275152437681917,0.8672652339992176,0.8965680361604502,0.917278589609517,0.9429026461719718,0.9541322558278035,0.9604272578387821,0.9511324399372618,0.9425675387496859,0.9206807650199178,0.8931203148678645,0.8648799559077005,0.8288585465981736,0.7973702465115462,0.7595893206695997,0.7229236789821087,0.6930315986291735],"cos_bg":[0.9530456623183859,0.9522099126341237,0.9531179584187661,0.9563793348388065,0.9564632613835379,0.958409515512176,0.9566085196214107,0.9551013042470837,0.9580573838458658,0.9588435748564741,0.9586350506889986,0.9578214701133992,0.9569020849925668,0.9562316345254672,0.9576182100006353,0.9553825767819818,0.9540616456658061,0.9553800406517141,0.9545015175042939,0.9514312674424229,0.952466563906008]},"global_decay":{"cos_new":[0.6907879740669121,0.7093573715319765,0.7280227139640622,0.7459261822350088,0.7684686211964934,0.7863220551403606,0.8069241163708691,0.828604056600559,0.8482568770978407,0.8683781495669146,0.885803644733792,0.9050696990973304,0.9221623964895393,0.9391841549272593,0.9544709323839184,0.9679593892801618,0.9789926688549908,0.9877363623263135,0.9945220256535595,0.9986268157655485,1.0],"cos_old":[0.6900161825466335,0.6725485680403264,0.6578628664953421,0.6381910803651003,0.6153153141020876,0.5904202286118532,0.5665608013930931,0.5328263982912562,0.5063178790943146,0.4748943923237901,0.4428546225127379,0.40815365981245977,0.3686007307935116,0.32784945354585765,0.2849759424499444,0.2413801149355237,0.1955199953767706,0.14826953902769394,0.10004555967301818,0.050186283963672106,-3.577867169202163e-19],"cos_bg":[0.950138560863995,0.9486599459108126,0.9527421148466289,0.9505251442939763,0.950493388790305,0.9440507533820515,0.9445671136520069,0.9422077382124119,0.9395097545245363,0.9347597078327649,0.9320059247071664,0.9316400910497397,0.9165656629138648,0.9095759940563528,0.9035166718438352,0.8915001862015324,0.8551250115508594,0.7872149387266347,0.7197420698994627,0.5319817902259862,0.0017221741929710926]},"delta_rule":{"cos_new":[0.004945941297214571,0.10044290130526697,0.23121857394973855,0.37635991189214907,0.5384706166694283,0.6905426712576366,0.8187562454264068,0.9126324847473368,0.9673526487660944,0.9933894283097704,1.0,0.9955598273443051,0.9851597726175143,0.9722710713636626,0.9578558213234633,0.9446582310858119,0.9320901863529981,0.9195919146131993,0.907356020048093,0.895401005218701,0.8848593585697853],"cos_old":[0.9565462233213197,0.9513351657178791,0.9340967588760434,0.887585038677645,0.806086640806765,0.6909731337304372,0.549116182522501,0.3900239989940326,0.24258554429128773,0.11018801194074195,2.265982540494719e-18,-0.09038399036684322,-0.16423690659850995,-0.223965288408362,-0.2739392728242086,-0.31336486226622334,-0.3471150982552334,-0.37568379118587936,-0.4021505901451077,-0.42575435987917193,-0.44454558017789403],"cos_bg":[0.956855434131678,0.9599753915923019,0.960869657463248,0.9611942456210535,0.9616049942139047,0.9596002104514787,0.9602682925502991,0.9576206570191129,0.9583753800474749,0.9574141649685423,0.9577005202606712,0.9554263233587943,0.9506828925293167,0.9505356623108645,0.9474543291594071,0.9447105331739071,0.9438433347974527,0.9385019977832865,0.9347231929614388,0.9339922149250777,0.9262459619916573]},"summary":[{"name":"Additive (g=+1)","cos_new":0.6909071671623869,"cos_old":0.6930315986291735,"cos_bg":0.952466563906008},{"name":"PRISM tanh (g=-1)","cos_new":-0.6921551187273467,"cos_old":0.6911242532967402,"cos_bg":0.9530456623183859},{"name":"Global decay (lam=0.5)","cos_new":0.885803644733792,"cos_old":0.4428546225127379,"cos_bg":0.9320059247071664},{"name":"Delta rule (beta=1.0)","cos_new":1.0,"cos_old":2.265982540494719e-18,"cos_bg":0.9577005202606712}]},"subtractive_attention":{"labels":["Target (match)","Mismatch / Neg","Distractor 1","Distractor 2","Distractor 3","Distractor 4","Distractor 5","Distractor 6","Distractor 7","Distractor 8"],"alpha":[0.1409386272531228,0.09826816012116824,0.09229718310249387,0.09136379062821706,0.10098260707009755,0.08764923214250722,0.10030189088082443,0.10375780710772703,0.09077857739888762,0.09366212429495424],"beta":[0.09138563272873865,0.14116916815628372,0.09310418243530388,0.09216262885492751,0.1018655473050177,0.08841559217087089,0.10117887928176536,0.10466501227147273,0.09157229882062369,0.09448105797499583],"lam_grid":[0.0,0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7,0.75,0.8,0.85,0.9,0.95,1.0,1.05,1.1,1.15,1.2],"diff_weights_by_lam":[[0.1409386272531228,0.09826816012116824,0.09229718310249387,0.09136379062821706,0.10098260707009755,0.08764923214250722,0.10030189088082443,0.10375780710772703,0.09077857739888762,0.09366212429495424],[0.13636934561668587,0.09120970171335405,0.08764197398072868,0.08675565918547068,0.09588932970484668,0.08322845253396367,0.09524294691673617,0.0985245564941534,0.08619996245785644,0.08893807139620445],[0.13180006398024896,0.08415124330553986,0.08298676485896347,0.08214752774272431,0.09079605233959578,0.07880767292542014,0.09018400295264789,0.09329130588057975,0.08162134751682525,0.08421401849745466],[0.12723078234381202,0.07709278489772568,0.07833155573719829,0.07753939629997794,0.08570277497434489,0.07438689331687659,0.08512505898855963,0.08805805526700612,0.07704273257579407,0.07948996559870487],[0.12266150070737508,0.0700343264899115,0.07367634661543308,0.07293126485723156,0.08060949760909401,0.06996611370833304,0.08006611502447136,0.08282480465343248,0.07246411763476288,0.07476591269995507],[0.11809221907093814,0.0629758680820973,0.0690211374936679,0.06832313341448518,0.07551622024384314,0.06554533409978949,0.0750071710603831,0.07759155403985885,0.0678855026937317,0.07004185980120528],[0.11352293743450122,0.055917409674283124,0.0643659283719027,0.06371500197173881,0.07042294287859224,0.06112455449124596,0.06994822709629482,0.07235830342628521,0.0633068877527005,0.06531780690245549],[0.10895365579806429,0.048858951266468935,0.05971071925013751,0.05910687052899243,0.06532966551334135,0.05670377488270241,0.06488928313220656,0.06712505281271158,0.05872827281166933,0.0605937540037057],[0.10438437416162735,0.041800492858654746,0.05505551012837231,0.054498739086246056,0.06023638814809047,0.05228299527415887,0.059830339168118286,0.06189180219913793,0.05414965787063814,0.055869701104955906],[0.09981509252519041,0.034742034450840564,0.05040030100660712,0.04989060764349968,0.05514311078283959,0.04786221566561532,0.054771395204030016,0.0566585515855643,0.04957104292960696,0.05114564820620612],[0.09524581088875349,0.027683576043026376,0.045745091884841924,0.045282476200753305,0.0500498334175887,0.04344143605707178,0.04971245123994175,0.05142530097199066,0.04499242798857577,0.04642159530745633],[0.09067652925231655,0.020625117635212187,0.04108988276307673,0.04067434475800692,0.04495655605233781,0.03902065644852823,0.04465350727585348,0.046192050358417024,0.040413813047544586,0.04169754240870653],[0.08610724761587962,0.013566659227398012,0.03643467364131154,0.036066213315260554,0.03986327868708693,0.03459987683998469,0.03959456331176522,0.040958799744843385,0.0358351981065134,0.03697348950995675],[0.08153796597944268,0.006508200819583809,0.03177946451954634,0.03145808187251418,0.03477000132183604,0.030179097231441146,0.034535619347676946,0.035725549131269754,0.031256583165482216,0.03224943661120695],[0.07696868434300576,-0.0005502575882303656,0.027124255397781155,0.026849950429767802,0.02967672395658516,0.025758317622897604,0.029476675383588682,0.030492298517696123,0.026677968224451037,0.027525383712457163],[0.07239940270656883,-0.007608715996044554,0.022469046276015953,0.022241818987021433,0.024583446591334282,0.021337538014354063,0.02441773141950042,0.025259047904122478,0.022099353283419845,0.022801330813707374],[0.0678301210701319,-0.014667174403858743,0.01781383715425075,0.01763368754427505,0.01949016922608339,0.016916758405810514,0.01935878745541214,0.020025797290548833,0.017520738342388667,0.01807727791495757],[0.06326083943369497,-0.021725632811672918,0.013158628032485561,0.013025556101528682,0.014396891860832511,0.012495978797266966,0.014299843491323877,0.014792546676975202,0.012942123401357475,0.013353225016207795],[0.05869155779725803,-0.028784091219487107,0.008503418910720373,0.0084174246587823,0.009303614495581619,0.008075199188723417,0.0092408995272356,0.00955929606340157,0.008363508460326297,0.008629172117457992],[0.0541222761608211,-0.035842549627301296,0.003848209788955184,0.0038092932160359305,0.004210337130330741,0.0036544195801798823,0.004181955563147349,0.004326045449827939,0.0037848935192951183,0.003905119218708203],[0.049552994524384164,-0.042901008035115484,-0.0008069993328100183,-0.0007988382267104521,-0.0008829402349201515,-0.0007663600283636662,-0.0008769884009409284,-0.0009072051637457057,-0.0007937214217360739,-0.0008189336800415864],[0.044983712887947225,-0.04995946644292967,-0.005462208454575221,-0.005406969669456835,-0.005976217600171044,-0.005187139636907215,-0.005935932365029206,-0.006140455777319351,-0.005372336362767266,-0.005542986578791376],[0.040414431251510285,-0.05701792485074386,-0.01011741757634041,-0.010015101112203217,-0.011069494965421936,-0.009607919245450763,-0.01099487632911747,-0.011373706390892982,-0.009950951303798444,-0.010267039477541179],[0.035845149615073374,-0.06407638325855802,-0.014772626698105598,-0.014623232554949572,-0.0161627723306728,-0.014028698853994298,-0.01605382029320572,-0.016606957004466613,-0.014529566244829623,-0.014991092376290954],[0.031275867978636435,-0.07113484166637221,-0.019427835819870787,-0.019231363997695955,-0.021256049695923693,-0.018449478462537847,-0.021112764257293998,-0.021840207618040258,-0.019108181185860815,-0.019715145275040744]],"target_weight":[0.1409386272531228,0.13636934561668587,0.13180006398024896,0.12723078234381202,0.12266150070737508,0.11809221907093814,0.11352293743450122,0.10895365579806429,0.10438437416162735,0.09981509252519041,0.09524581088875349,0.09067652925231655,0.08610724761587962,0.08153796597944268,0.07696868434300576,0.07239940270656883,0.0678301210701319,0.06326083943369497,0.05869155779725803,0.0541222761608211,0.049552994524384164,0.044983712887947225,0.040414431251510285,0.035845149615073374,0.031275867978636435],"mismatch_weight":[0.09826816012116824,0.09120970171335405,0.08415124330553986,0.07709278489772568,0.0700343264899115,0.0629758680820973,0.055917409674283124,0.048858951266468935,0.041800492858654746,0.034742034450840564,0.027683576043026376,0.020625117635212187,0.013566659227398012,0.006508200819583809,-0.0005502575882303656,-0.007608715996044554,-0.014667174403858743,-0.021725632811672918,-0.028784091219487107,-0.035842549627301296,-0.042901008035115484,-0.04995946644292967,-0.05701792485074386,-0.06407638325855802,-0.07113484166637221],"distractor_mass_l1":[0.7607932126257091,0.7224209526699602,0.6840486927142113,0.6456764327584623,0.6073041728027134,0.5689319128469646,0.5305596528912158,0.49218739293546687,0.453815132979718,0.4154428730239691,0.3770706130682202,0.3386983531124713,0.30032609315672243,0.2619538332009736,0.22358157324522474,0.18520931328947585,0.14683705333372693,0.10846479337797807,0.07009253342222917,0.03172027346648035,0.006651986489268583,0.04502424644501751,0.0833965064007664,0.12176876635651518,0.1601410263122641],"safer_vs_2head_max_err":4.440892098500626e-16,"neg_fraction_in_standard_W_O":0.515625},"gate_gradients":{"d_slot":32,"init_scales":[0.005,0.01,0.02,0.05,0.1,0.2,0.35],"tanh_ratio_vs_scale":[0.028145276344233184,0.056377658278211715,0.11150160585133713,0.25922922170417967,0.4520086601416936,0.6544443967640812,0.7871837096137352],"sigmoid_ratio_vs_scale":[0.5001133635904943,0.500272177510534,0.5007549362545346,0.5042605972206042,0.5170056216140568,0.5448237619885662,0.5874957767899536],"bias_grid":[-1.5,-1.25,-1.0,-0.75,-0.5,-0.25,0.0,0.25,0.5,0.75,1.0,1.25,1.5,1.75,2.0],"tanh_ratio_vs_bias":[0.9031139153060356,0.8457782521242725,0.7593764941718607,0.6345031402231732,0.46551681579026094,0.263542066999836,0.11035149075567886,0.26360749679013834,0.4668985156173759,0.6334111534934438,0.7598402647634236,0.8459116688986396,0.9033012265794532,0.9400250547782429,0.9632683152183232],"sigmoid_ratio_vs_bias":[0.18394687589766093,0.22421145169495557,0.27028413571478094,0.3220648985773224,0.37897183073297214,0.4389809712610739,0.5009934888294548,0.5625304424953779,0.6229148677919206,0.678903011186581,0.7312187965887503,0.7770058196774333,0.8171471334340172,0.8514220332484411,0.8804999154877222],"tanh_gate_samples_sigma002":[0.23896599280306852,0.23574730953740475,-0.1160408848042019,0.07992206581661143,-0.16307977202251955,-0.095365061657629,-0.06916876319116746,0.10601614835467914,0.05964782554846678,0.04529762472667069,-0.09237320545604774,-0.1514986984787447,-0.14432492874029101,0.23439751638988857,-0.045860435510402635,-0.01629823692361986,-0.16555870970036976,-0.25734353354778267,-0.08047564712597535,-0.13150891656510041,-0.03510116569491508,-0.0344969087436771,0.0008597588914562775,-0.11717225078655083,-0.12006760243457723,0.005320110546845666,-0.1263119849845051,-0.2176437818073605,0.08731944704140157,0.048077323726620026,-0.07004384450400039,-0.0828983116733424,0.16866829133195022,0.036170937240710424,-0.10431441125626342,0.08134526611505903,0.030593685934412432,0.011980811737957647,0.021516490068065493,0.0349767610164594,-0.195692311194633,0.00828033202585144,-0.024029830807330333,0.13899553269368523,-0.08850648441289141,0.03956361449149353,0.036340535253076,-0.10494841126683978,-0.15056495865082778,0.06982325990719557,0.03853932515655857,-0.03602570252406714,-0.14783380675527052,0.023786930402023825,0.0319312244469882,-0.05231469794707314,-0.08074000166223003,-0.08949391720677187,0.06320604176427712,-0.11524136362908541,-0.058953463344397786,0.13452721510621848,0.16343642713125273,0.09899077865451857,0.02975639017441904,0.025344975312029477,-0.028855032999026208,-0.004105639927178474,0.26672475468942736,-0.09214936202648667,0.13167346330303178,0.15283068471508302,-0.08327109647776072,-0.14192590711328182,0.055179753106450485,0.02846340589115613,-0.036798805788962295,0.05772304087671756,0.013601167857518115,-0.013250338024353128,-0.1742520868351507,0.1266833511902234,0.0606794615021919,0.014612127207049548,-0.029539894027381178,-0.018101117405198236,-0.009811626411459958,0.049633848353572554,-0.046043854009491694,0.13378680746124405,0.15847985834390227,-0.06432974967956676,0.1397462860397429,0.13153907832268338,-0.04645405270956832,0.13865452960487404,0.025493132680030506,0.0161500943591587,-0.04195092414913188,0.017570283114046854,-0.08828886526949371,-0.06320835393751521,-0.018179784660668736,-0.04599029074478414,0.0764128800849732,-0.029909449711959454,0.009292869822043266,-0.012491349167912948,-0.07314273957003639,0.018421967624820172,0.1624048712273177,-0.22624305117693974,-0.1421966420510842,0.08933101052219777,-0.21517615141853258,-0.04675355896821426,0.11893189278885531,0.03581080881199761,0.1093741923106729,-0.0797712910769064,-0.10249496471000338,-0.03235320614850987,0.059835933791833516,-0.03645092219815639,-0.05188814748550714,-0.015896883473734746,-0.041269212114413804,-0.05182147589049745,0.13680281918581103,-0.10607101354498408,-0.04199479958180332,0.24629041651152958,-0.18032959529776196,0.04444557608773274,0.1109870433409076,0.03847687280260424,-0.09683446203156781,0.09976280606131685,0.001948202548851775,-0.011511039483717903,-0.13961859671787652,0.0867930426357188,-0.11337447467051183,-0.15912393321361226,-0.028132306106343773,0.038446977985680184,0.04996186159786958,-0.27948948822630626,0.02191660858063666,0.0620376871109897,0.17201972739233193,-0.17527323532943734,-0.18638476376958926,-0.1234354423732853,-0.025309753869113546,0.013135831702491971,-0.18668198929224822,0.15185755411428176,0.1369278563885739,-0.14391115301261093,0.07628576140975943,0.00889011559363924,0.11639667638443517,0.09952944604351847,0.05400306406490391,-0.09669955888722108,0.10504900295859151,-0.08612735402100509,0.0001972499403441523,-0.04753480738133837,-0.05586869455037264,-0.20147771828987818,0.08946344941941949,0.01051798916687797,-0.0017935770625479885,0.03627771815989356,-0.0017219470156627417,-0.01698330447153651,-0.01650378353532592,0.0821725107611141,-0.17550200167449492,-0.043861527495769666,0.00171423096562222,0.27924915868288996,-0.03529160450724899,-0.0585152695103471,-0.062171187675923285,0.10872466115476481,0.006986687123290268,0.016704553709985054,-0.03609992355194993,-0.15991957570102952,0.007618880319747395,0.012823993173009219,0.03870600110665397,-0.0556975543827668,-0.08676741066520764,-0.1548477962710985,0.011939043813414403,0.18580969473141357,0.0035005481212806635,-0.1523078301511013,0.02711329711634069,0.012139156954899505,0.010378898797999912,0.19794908778601603,-0.20187358169505162,0.019272136313241314,-0.0009829643913631303,0.022849637810892044,-0.024336998555894572,-0.1734453801525499,0.09600157323582872,-0.05631945371315091,0.001699839042019286,-0.0846226638240566,0.014177533251023125,-0.059735487392522234,0.072327608034882,-0.03612207173320593,-0.043372288131914356,-0.03246029628468744,0.14669264882717456,-0.02639927447885477,0.029645395496840424,0.040475601931125614,-0.11825475989333832,-0.15014503630650833,0.2206385643242462,-0.060339345396909265,0.06944301492162523,-0.03885644437864359,-0.09878391841845988,-0.05470594428430729,0.17139263445450983,-0.002966554116737968,-0.08142036910133639,0.3214070398275344,0.16320947914786404,0.24376913222338165,0.08732255754789527,0.11479333654553929,0.03412187979316876,0.031780689127832974,0.03662256144436496,0.1138541092733559,-0.1872348094632285,0.0030913249055267867,0.16793672351203137,0.08337600036918724,-0.2110042119777129,-0.014061227617919577,0.021840455888243307,0.07594066541163932,-0.27414818230560356,-0.004363079057763144,-0.10940411235111444,0.16310031438353909,0.04607361496872359,-0.15741802761152196,-3.4125424334204265e-05,-0.09138455677803957,0.13814727028678875,0.16652326633752304,0.08523524245803582,0.0018743517958661729,-0.14210320022584166,0.1389161837202296,-0.047535799804241344,0.03157350548991128,-0.13283636206579352,0.05276835966536385,0.02551453153748017,-0.09832709814497553,0.018973955627441447,0.027533047737332818,-0.07201146810257325,-0.051963260297958766,0.0375164532359349,0.05047279541420699,0.171253453618969,-0.11872085470995043,-0.1321688411186934,-0.062687627081059,-0.05686365434733359,0.08284207843605121,-0.1495945101860297,0.10907645854436433,0.038288548827583854,0.00542450421181599,0.042022905211532666,0.17254789751274605,-0.006511558728032048,-0.02740860830144586,0.05638501321767555,-0.06300143780931568,0.004744535485823851,0.05376954611508394,0.1525635004220343,-0.03002740184156822,-0.12162456253733542,0.11617295536068585,-0.06512867477534684,0.036696028206294404,0.04961273617406422,-0.07170857644542283,-0.09184268433339968,-0.05701754446403578,0.04694095558312728,-0.013930478337787941,0.05826494577591253,-0.05706069730404456,-0.13648446557385208,-0.025016661533403057,0.07419846091292108,-0.07355334230449519,0.011797253919893018,0.003826643733952709,-0.0016380779665800254,-0.003312013400864309,0.2046463759193133,0.002054379846393378,0.13409573628895813,-0.217011471984277,0.10308898053120033,0.028359198308751877,0.0338049209381208,0.15957735992399824,0.022473321078850958,0.010359446541170691,-0.2516407204811204,0.05708952774524989,-0.006302670775746334,0.02264351433538374,-0.14048556440653664,0.014814910749899475,0.08828212689928636,-0.008670176902696981,0.010831071965806547,0.17200146679500591,-0.136293333072389,-0.03233914972754785,-0.09400088507042607,-0.054466659954239965,0.08865999244815949,-0.014046228603101847,-0.1078225224335702,0.13491731133516127,0.04711828615292935,-0.03146775966253643,-0.15277385149433903,0.17741303004509737,0.07073001605400858,-0.07553024595818315,-0.030497464819622816,-0.03274620412409771,-0.09590817008462632,0.026659513034201422,-0.0010748574479218487,-0.01685977651725522,0.0004047015599933999,-0.03867081523814488,-0.08509627302148798,0.10452676360266608,0.008276234779458914,0.11102686163739832,-0.08839517220620725,0.04528342013806911,0.05898620022649866,0.005072694513032471,-0.11123995108168969,0.009017104833222827,-0.1436801534267426,0.012100610789151684,0.08148326092859606,0.0366923981137929,0.09766423171311395,0.03394187672740547,0.06282018321780873,-0.10535653962684262,-0.059305802192114176,0.029886678678897105,-0.18493654198497436,0.12043198404794152,-0.1285520441186735,0.15186938058746663,-0.027197924484681016,-0.0033970037588629183,-0.04726343610383101,-0.03576489774961011,0.09204975712991052,0.0881388187432748,0.03268118583447473,-0.2008980080306981,-0.012995556341243582,0.22223111500101053,-0.07290419785180896,0.08251090362673381,-0.20488677338021208,0.020961768219876574,0.19278559585179111,-0.02798575350553068,0.03484230915243384,-0.0846591347155925,-0.17099373304414178,0.1395847500216662,-0.060729101310512006,0.11297008728527846,-0.0348155886544908,-0.03754396269275621,-0.09732477053982232,-0.017474691864330198,0.13094351204568655,0.1911625772989466,-0.23719736365858396,-0.09453508074857332,0.040878887592130986,0.009415452209538964,-0.022345753782860946,-0.13438061730451126,0.030853687674907922,-0.19148097782335322,-0.0033895032037936754,-0.008414051501153255,-0.22407535274495796,-0.05152898204526409,-0.17787160018123882,-0.15693128386468777,-0.15507373556101206,0.026886726367262307,0.12645587692232124,-0.006648259973889117,-0.15654134035950623,-0.04993173793353608,0.10572395657174564,-0.17332786135873166,0.11249507619326099,-0.15577145921160604,0.06423136108042538,0.05180567858923178,0.007521827186966728,0.0973977116102072,-0.07477279869372773,0.022884475600864033,-0.1640829974365429,0.019943495285256237,0.0812293452216265,0.043986897036602836,0.0006032350587931311,0.12272701053278248,0.14696140732208643,0.0246748001527446,0.08529302903718501,0.018499162263898673,0.01285776233981374,0.02041128306710555,0.07332237677824573,-0.0016451183008338224,0.004742603715924997,-0.06593943588069844,-0.024644477952520744,-0.01977167163991498,0.09759722151424743,0.09937887341441815,0.07349131980466936,-0.12848412662670844,-0.011587957498598854,-0.017026990191707083,0.17556392510433352,-0.016295786845694916,-0.013790059594369129,-0.030496149682076014,-0.033347944162244694,0.00012097747998522278,0.040730923667364395,0.07759251530937568,0.042000909569067824,-0.10726766016138309,0.16774274881864396,-0.008858047503364436,0.27574613088183814,0.06488159287336881,-0.0691862494000451,0.11053718825990594,0.18578960815042483,-0.002272282468235179,0.045977762623053996,-0.07153679530305233,-0.11255701249461877,-0.13459667475046508,0.035239503069981123,0.11022284551230434,0.036941727499560664,0.040307404918847,0.06207350661649285,0.104602558652301,-0.09147226861464967,-0.0681975786395504,-0.11909039778334934,-0.13589401872761253,0.2812464762674169,-0.22288295109636136,0.1078643738857657,0.14922999099535048,0.07926343265770248,0.041529319483544797,-0.030849293042337432,-0.050115090727369555,0.05267488933160724,0.05832172835968477,0.1265618703115129,-0.21283318592253753,-0.0078684765512835,-0.034312911022492676,-0.14873980196152678,0.23420338055521087,0.0304008078497768,0.06369744182963977,-0.022009879556283682,-0.010154287662391539,0.08861804126721258,0.11659819765997609,0.007178420486405883,0.06601689551620839,-0.030855674028040837,-0.01992909070148007,-0.016017078803654553,0.0948436287768321,0.059561590556943544,0.09832685609873412,0.006039081511298413,0.02818283734707074,-0.01110589696615453,-0.05143708942290006,0.051153371684392324,0.20938157772051455,0.0892081887633345,0.04052668204963744,-0.11518980753066367,0.19088567348243848,-0.2237079813095035,-0.1786333345764242,-0.004650941903102081,-0.0010269215789729582,0.17240853189273234,0.029427046616824392,0.03616322280404472,0.04629004612013598,-0.08981582772375117,0.0794080656134128,-0.002407237032513945,0.04245207817298641,0.0980556170277157,-0.056833524774746014,0.07660689962395678,-0.03063443330048489,-0.02135779033857954,0.07071811921398909,0.14610245434017047,0.09046171114335516,0.061653485161285417,-0.10539585538248279,-0.039974592719378144,-0.060428607274904254,0.14291058781598032,0.1051603570671632,-0.08008395320669552,-0.11756487502127942,-0.12104944183309335,-0.015103791716166139,-0.07699474635545316,0.07133181406565008,-0.1818176373881965,-0.03560817458442441,-0.11773008350135537,-0.06969325555345517,-0.11164074298493643,-0.04417755805338754,-0.18968255885230378,0.08792369394489735,0.17396928500769215,-0.05945884716163965,0.09495127238962064,-0.13869087965716215,-0.21117033525870163,0.059512807359942174,0.02100253119741663,0.14091471451067533,-0.14903026671461583,-0.10108064726652057,0.09497199325894236,-0.036009059515116376,0.16789863040257103,0.012500830615725541,0.023745073443493667,0.10050621348961647,-0.16166642223719846,-0.08174880310789791,-0.02628442040230856,0.3576986557094325,0.04753026038608998,0.04444440069411778,-0.0560259480330724,-0.16440398396154599,-0.050792889113863815,0.0332976493429909,0.07280007881998041,0.08677505663852547,-0.16009151234298155,-0.0075660508424585,-0.17613417963093914,0.09794999946655024,0.12036952774546801,-0.29212122514281813,0.1672424513843699,-0.19792157844828306,0.1581907284645475,-0.048607604880484885,0.1698418216101872,0.11691169626106063,-0.03141155411021668,-0.011212543441414214,0.026764374501792778,0.08444131814961718,-0.07604005268934592,0.22820642689559797,0.028050611390954765,-0.06753920717289064,-0.07883729124558318,-0.03294206367614633,-0.03370764763116984,-0.08431719210710525,0.22844495086006814,0.0003932798638195746,0.2807731974112087,0.1489768489014449,-0.12045811237092152,0.02792537226190613,-0.048385073441767325,0.047726795747624874,0.12882165984012092,0.022289496982419322,-0.002589651550772612,0.03401872337813447,0.22216194125633587,-0.10156172862204076,0.003797680882720313,0.004694012555135015,0.1815709052615912,-0.008195581402171108,0.0076571809113904835,0.18442191873018665,0.03712919228063915,0.0422983721176698,0.07287043891612224,0.20145096978226013,-0.007952926489749134,0.06594426818246243,-0.2000172476937692,-0.0667288355070817,0.04649500802977857,-0.015597349434343561,0.0016001720982830325,-0.12065461804826394,-0.1280422909361789,0.25014345662856113,0.1384234148321108,0.16887413326952933,-0.00580255854071971,0.04936700353268727,-0.03995692873036738,0.08512257398490664,0.05751077227071863,0.13093366242277776,-0.08292664586297152,0.1233682854405244,-0.033907781767862875,0.1675463627221471,-0.003108008867982752,0.06584525897911529,-0.17391696602819262,0.08946323760968626,-0.1141510224562866,0.12786240093008502,-0.17347268481081876,0.14655615414328596,0.051589140670475805,0.02549920690470041,-0.015715274636991624,-0.013950879838163491,0.1038899424727544,0.001088866801716367,0.08681862142157565,0.10760581276092276,-0.12318617232384735,-0.06182718423668785,0.055636172264903985,0.023415408412138242,-0.05312922561640517,-0.11830515311668346,-0.07885825635751231,-0.08521426979404621,0.16834429425081157,-0.09012245237670986,-0.124764239679873,0.04053370284254789,0.06916470046720015,0.0224486046011481,-0.18782535916506712,0.13106457078066716,-0.06577281584369159,0.19721444417367076,-0.15946986032254873,-0.027925258431511862,-0.05280770815953135,-0.14432453419820004,0.13416197578755962,-0.1017985754298275,-0.12152512690378464,-0.06939641782957517,-0.13873121293878066,0.2052554373659492,-0.023835886079058986,-0.0059439342910117664,-0.14939328436443053,-0.09186486257751725,0.048048096793533744,0.09173045070662655,-0.11125625236215492,-0.07499392727173675,0.12126496378073484,0.11538449075968964,0.045094662946956854,-0.04532407577925037,0.10014181830614541,-0.22974909957604892,-0.11077519090071032,-0.015557605111167829,0.011632806118842307,0.029053063448488195,0.04559920999041121,-0.028970185146439772,-0.012624253278098064,0.08225358338414851,0.038284743920107396,-0.04450760604856727,0.07537732876081535,-0.14406705273598944,0.08897629516338812,-0.056226089212373175,0.08187142689787769,0.012182917813161796,-0.013247031124018468,0.0031375479460446784,0.030297570808341476,0.027726579051846018,-0.007077733182921403,0.0427244718759089,-0.07668042182742724,-0.03302311561954384,-0.09462549103682251,-0.04363159856263098,0.1022707199120769,0.05385836509291301,-0.09424953531067738,-0.14575909330942075,-0.08118877943869018,-0.0700898565084902,0.034929401663661555,-0.06194026174374297,-0.13300202598682762,0.1741988237615191,0.14770190068065608,-0.07407091529736833,-0.03420400303153044,-0.051938126175307894,-0.0691017941065507,-0.002817931801495173,-0.08300521369957004,0.006840547945793157,0.11353343777782636,-0.007308551749048113,0.0888252228812105,0.07040528596658112,0.013116581352430927,0.10138879220221697,0.05151183090473909,0.09066538161335225,-0.013851889528188312,0.012348197767247894,0.016779782613666597,-0.11138048089876354,-0.10316877593395485,-0.06066817489168172,-0.023926303542126957,-0.1069593782666197,-0.08435110021662416,-0.10952849093534418,0.05761262101668318,0.16465275514120614,-0.05959932699658527,-0.28431017558467847,0.016722478034998864,-0.12378241553920348,0.0956350626765657,0.18052934920155242,0.0529902202999926,-0.11354715273299001,0.2412110169773092,-0.06758681598628831,-0.1615886727035249,-0.013362051338611203,0.12575420899776932,-0.12329927544312783,0.25096110528706383,0.016916961739979964,-0.02603314147604018,0.12440128811027573,-0.2992203212131826,-0.002723085855512229,0.004607760464764664,0.14221393443620436,-0.29023893784342564,-0.15260559604777874,-0.23577624922929438,-0.08875915386260018,0.10326978918937749,-0.00972112189398008,0.11795094005453734,-0.009649371270847447,0.35950303898500635,0.06737431369372582,-0.008332932176330746,-0.014689628186345135,0.11135298656065838,0.006145942932899639,-0.019789472965898544,0.028710187810618758,0.08888396094805115,0.043364511625777875,-0.11397008715739546,-0.09618994249136605,-0.02485682657805767,-0.1276165711390136,0.04354960178133249,0.07161932985295529,-0.1982634980925575,0.05833882796254754,-0.03975488187343721,-0.031102780102682158,0.07577936773951637,-0.2602004803335834,0.11298443189546854,0.030291077713894433,0.15050626734729053,0.13950604279100867,-0.07575454097238352,0.02555825977416309,0.10986679136001874,-0.1275117104191546,-0.013830887168076046,0.1095048046010716,0.05831477132571451,-0.05934938328008883,-0.01153890821872121,0.06425384630982782,0.0889918561077036,-0.12767843287504863,-0.06931366475282255,-0.10584549923806934,0.1391600493076647,0.059778405192147645,0.07564780306696922,0.12343460749893137,0.019925201428016546,0.039980822631359984,0.0590025471280684,-0.2879419433336024,0.0973992947350791,-0.16025750563553484,-0.14778870858619733,-0.1453094540598932,-0.17278143446035085,-0.15468388580353334,0.07120115620853604,0.1683928554455949,-0.009106749078013962,0.15089974901433767,-0.05806306309472933,0.10611566496769141,-0.02787409560427914,-0.015261100627322681,0.030781278502212753,0.09070478614088802,0.042633931921392115,0.03488476757074133,-0.13672238732323694,0.01939545159110752,0.17844733794121687,0.023134061119892663,-0.21299546013621112,0.10253386780592715,0.060576012951877936,0.0384248422109916,-0.01976209592625464,-0.1382884492280641,-0.1294406850221426,-0.040344039867783246,0.04312581910401337,-0.025823182217494772,0.07589715162821888,-0.02697152021453302,0.039496355905379234,0.15698664619392325,0.00298660112283293,0.00603928070448324,-0.20571361583871306,-0.04556686395080617,0.08919672957392362,0.09869441487363428,0.020658998369043422,-0.20773788401437004,0.16713279533978206,0.005903981291469703,-0.12721851600980025,0.04956091639576358,-0.09908990287764631,0.05767152115358587,0.08357284999214898,0.019719569968906437,0.02897493873763827,0.04325804388526391,-0.10793750772816574,0.10290987323743657,0.034356720122649675,-0.0012711353797223214,0.17863792443522117,-0.2566562339313112,-0.16758681996631136,-0.04280637427134504,-0.01623503198180218,0.016006033711648143,0.13645254226050518,-0.03439309312503183,0.08918614577182873,-0.20454687762579774,-0.06709399939852274,-0.1188293923449169,0.044163860192366504,-0.14269729734927344,0.26963332510283705,-0.10459446426939738,-0.15279314914311895,0.06575983242958101,0.0812307034168614,-0.09248109411645788,-0.15929499509102343,0.06639173096143908,-0.11265357245597005,-0.16579882158513498,0.056479152599649425,-0.23610414058867868,0.03941012037616149,0.10545137439911921,-0.05204942043674778,-0.07356179095841445,0.2187993539489297,-0.03561250083435604,0.18267618018619644,0.01798411277877897,-0.06889907088175039,-0.27595026475655704,0.22777336430188425,0.0374291795583107,0.20461242966423282,-0.10745569890588293,-0.02306130490962405,0.0874372926837157,-0.17440641243754793,0.036065723010589516,-0.015010388364325609,0.08413944109682747,0.03473052697749003,-0.04358506433620714,-0.0269463824737751,-0.03585499960618896,0.1251593407063305,0.03708060468992737,-0.13321535662798217,0.010510457642470423,0.06267541696734479,0.12408356184445542,-0.1398094469902877,0.19129198176576273,-0.054496544560799436,0.08828391444383306,0.12729944177248395,-0.07507464150579597,0.04302377021609738,-0.026558370884431207],"linear_pos_frac":0.48876953125,"linear_neg_frac":0.51123046875},"walsh_spectra":{"subset_labels":["\u2205","p","q","pq","r","pr","qr","pqr","s","ps","qs","pqs","rs","prs","qrs","pqrs","t","pt","qt","pqt","rt","prt","qrt","pqrt","st","pst","qst","pqst","rst","prst","qrst","pqrst"],"subset_degrees":[0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4,1,2,2,3,2,3,3,4,2,3,3,4,3,4,4,5],"formulas":[{"title":"Single literal: p","expr":"p","true_frac":0.5,"dc_coeff":0.0,"coeffs":[0.0,-1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"energy_by_degree":[0.0,1.0,0.0,0.0,0.0,0.0],"degree_centroid":1.0,"spectral_entropy_bits":-0.0,"nonzero_chars":1},{"title":"Conjunction: p \u2227 q","expr":"p & q","true_frac":0.25,"dc_coeff":-0.5,"coeffs":[-0.5,-0.5,-0.5,0.5,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"energy_by_degree":[0.25,0.5,0.25,0.0,0.0,0.0],"degree_centroid":1.3333333333333333,"spectral_entropy_bits":2.0,"nonzero_chars":4},{"title":"Implication: p \u2192 q","expr":"(~p) | q","true_frac":0.75,"dc_coeff":0.5,"coeffs":[0.5,0.5,-0.5,0.5,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"energy_by_degree":[0.25,0.5,0.25,0.0,0.0,0.0],"degree_centroid":1.3333333333333333,"spectral_entropy_bits":2.0,"nonzero_chars":4},{"title":"Negated implication: \u00ac(p \u2192 q)","expr":"p & (~q)","true_frac":0.25,"dc_coeff":-0.5,"coeffs":[-0.5,-0.5,0.5,-0.5,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"energy_by_degree":[0.25,0.5,0.25,0.0,0.0,0.0],"degree_centroid":1.3333333333333333,"spectral_entropy_bits":2.0,"nonzero_chars":4},{"title":"3-atom AND: p \u2227 q \u2227 r","expr":"p & q & r","true_frac":0.125,"dc_coeff":-0.75,"coeffs":[-0.75,-0.25,-0.25,0.25,-0.25,0.25,0.25,-0.25,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"energy_by_degree":[0.5625,0.1875,0.1875,0.0625,0.0,0.0],"degree_centroid":1.7142857142857142,"spectral_entropy_bits":2.216917186688699,"nonzero_chars":8},{"title":"3-atom parity: p \u2295 q \u2295 r","expr":"p ^ q ^ r","true_frac":0.5,"dc_coeff":0.0,"coeffs":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,-1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"energy_by_degree":[0.0,0.0,0.0,1.0,0.0,0.0],"degree_centroid":3.0,"spectral_entropy_bits":-0.0,"nonzero_chars":1},{"title":"5-atom parity: p \u2295 q \u2295 r \u2295 s \u2295 t","expr":"p ^ q ^ r ^ s ^ t","true_frac":0.5,"dc_coeff":0.0,"coeffs":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-1.0],"energy_by_degree":[0.0,0.0,0.0,0.0,0.0,1.0],"degree_centroid":5.0,"spectral_entropy_bits":-0.0,"nonzero_chars":1},{"title":"Majority-5","expr":"sum >= 3","true_frac":0.5,"dc_coeff":0.0,"coeffs":[0.0,-0.375,-0.375,0.0,-0.375,0.0,0.0,0.125,-0.375,0.0,0.0,0.125,0.0,0.125,0.125,0.0,-0.375,0.0,0.0,0.125,0.0,0.125,0.125,0.0,0.0,0.125,0.125,0.0,0.125,0.0,0.0,-0.375],"energy_by_degree":[0.0,0.703125,0.0,0.15625,0.0,0.140625],"degree_centroid":1.875,"spectral_entropy_bits":3.325375780033049,"nonzero_chars":16},{"title":"Nested depth-2: (p \u2192 q) \u2227 (\u00acq \u2228 r)","expr":"((~p)|q) & ((~q)|r)","true_frac":0.5,"dc_coeff":0.0,"coeffs":[0.0,0.5,0.0,0.5,-0.5,0.0,0.5,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"energy_by_degree":[0.0,0.5,0.5,0.0,0.0,0.0],"degree_centroid":1.5,"spectral_entropy_bits":2.0,"nonzero_chars":4},{"title":"Mixed depth-3: ((p \u2192 q) \u2227 (r \u2192 s)) \u2295 t","expr":"(((~p)|q) & ((~r)|s)) ^ t","true_frac":0.5,"dc_coeff":0.0,"coeffs":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.125,0.375,-0.375,0.375,0.375,0.125,-0.125,0.125,-0.375,-0.125,0.125,-0.125,0.375,0.125,-0.125,0.125],"energy_by_degree":[0.0,0.015625,0.5625,0.34375,0.0625,0.015625],"degree_centroid":2.5,"spectral_entropy_bits":3.325375780033049,"nonzero_chars":16}]},"krohn_rhodes":{"k_values":[2,4,8,16,32,64],"ladder":[{"name":"R0 (Boolean \u2227)","circuit_class":"AC\u2070","algebra_type":"Aperiodic monoid","order":2,"derived_series":[2,1,1,1],"solvable":true,"k_values":[2,4,8,16,32,64],"parallel_depths":[1,1,1,1,1,1],"sequential_steps":[2,4,8,16,32,64],"sample_trajectory_0":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"Z\u2082 (Parity)","circuit_class":"TC\u2070","algebra_type":"Abelian solvable","order":2,"derived_series":[2,1,1,1],"solvable":true,"k_values":[2,4,8,16,32,64],"parallel_depths":[2,2,2,2,2,2],"sequential_steps":[2,4,8,16,32,64],"sample_trajectory_0":[0,1,0,0,1,1,0,0,0,1,1,1,0,1,0,1,1]},{"name":"Z\u2085 (Mod-5 shift)","circuit_class":"TC\u2070","algebra_type":"Abelian solvable","order":5,"derived_series":[5,1,1,1],"solvable":true,"k_values":[2,4,8,16,32,64],"parallel_depths":[2,2,2,2,2,2],"sequential_steps":[2,4,8,16,32,64],"sample_trajectory_0":[0,3,2,4,3,0,0,2,0,1,4,1,0,1,4,4,4]},{"name":"F\u2082\u2080 (Affine mod 5)","circuit_class":"TC\u2070","algebra_type":"Non-abelian solvable","order":20,"derived_series":[20,5,1,1],"solvable":true,"k_values":[2,4,8,16,32,64],"parallel_depths":[3,3,3,3,3,3],"sequential_steps":[2,4,8,16,32,64],"sample_trajectory_0":[0,2,0,2,0,4,1,4,0,4,4,2,4,1,3,3,4]},{"name":"A\u2085 (Alternating)","circuit_class":"NC\u00b9-complete","algebra_type":"Simple non-solvable","order":60,"derived_series":[60,60,60,60],"solvable":false,"k_values":[2,4,8,16,32,64],"parallel_depths":[2,3,4,5,6,7],"sequential_steps":[2,4,8,16,32,64],"sample_trajectory_0":[0,4,1,3,0,0,1,3,3,4,0,2,2,1,1,4,4]},{"name":"S\u2085 (Symmetric)","circuit_class":"NC\u00b9-complete","algebra_type":"Non-solvable","order":120,"derived_series":[120,60,60,60],"solvable":false,"k_values":[2,4,8,16,32,64],"parallel_depths":[2,3,4,5,6,7],"sequential_steps":[2,4,8,16,32,64],"sample_trajectory_0":[0,4,0,0,3,0,0,3,4,0,1,3,1,3,2,1,3]}]},"kripke":{"steps":8,"systems":[{"id":"determined","title":"Determined chain","equations":["x = T","y = \u00acx","z = x \u2227 \u00acy"],"vars":["x","y","z"],"expected_regime":"determined (1 classical FP, all grounded)","classical_fixed_points":[["T","F","T"]],"classical_fp_count":1,"classical_oscillates_from_all_F":false,"trace_classical":[["F","F","F"],["T","T","F"],["T","F","F"],["T","F","T"],["T","F","T"],["T","F","T"],["T","F","T"],["T","F","T"],["T","F","T"]],"trace_kripke":[["\u22a5","\u22a5","\u22a5"],["T","\u22a5","\u22a5"],["T","F","\u22a5"],["T","F","T"],["T","F","T"],["T","F","T"],["T","F","T"],["T","F","T"],["T","F","T"]],"kripke_fixed_point":["T","F","T"],"kripke_converge_step":3},{"id":"mutual_negation","title":"Mutual negation (oscillation counterexample)","equations":["x = \u00acy","y = \u00acx"],"vars":["x","y"],"expected_regime":"underdetermined (2 classical FPs, yet classical sync oscillates!)","classical_fixed_points":[["F","T"],["T","F"]],"classical_fp_count":2,"classical_oscillates_from_all_F":true,"trace_classical":[["F","F"],["T","T"],["F","F"],["T","T"],["F","F"],["T","T"],["F","F"],["T","T"],["F","F"]],"trace_kripke":[["\u22a5","\u22a5"],["\u22a5","\u22a5"],["\u22a5","\u22a5"],["\u22a5","\u22a5"],["\u22a5","\u22a5"],["\u22a5","\u22a5"],["\u22a5","\u22a5"],["\u22a5","\u22a5"],["\u22a5","\u22a5"]],"kripke_fixed_point":["\u22a5","\u22a5"],"kripke_converge_step":0},{"id":"truth_teller","title":"Grounded + Truth-teller","equations":["x = T","y = y","z = x \u2227 y"],"vars":["x","y","z"],"expected_regime":"partially grounded (x=T grounded; y,z=\u22a5 underdetermined)","classical_fixed_points":[["T","F","F"],["T","T","T"]],"classical_fp_count":2,"classical_oscillates_from_all_F":false,"trace_classical":[["F","F","F"],["T","F","F"],["T","F","F"],["T","F","F"],["T","F","F"],["T","F","F"],["T","F","F"],["T","F","F"],["T","F","F"]],"trace_kripke":[["\u22a5","\u22a5","\u22a5"],["T","\u22a5","\u22a5"],["T","\u22a5","\u22a5"],["T","\u22a5","\u22a5"],["T","\u22a5","\u22a5"],["T","\u22a5","\u22a5"],["T","\u22a5","\u22a5"],["T","\u22a5","\u22a5"],["T","\u22a5","\u22a5"]],"kripke_fixed_point":["T","\u22a5","\u22a5"],"kripke_converge_step":1},{"id":"unique_ungrounded","title":"Unique ungrounded fixed point","equations":["x = x \u2227 y","y = x \u2228 \u00acy"],"vars":["x","y"],"expected_regime":"unique_ungrounded (1 classical FP (T,T), Kripke stays (\u22a5,\u22a5))","classical_fixed_points":[["T","T"]],"classical_fp_count":1,"classical_oscillates_from_all_F":true,"trace_classical":[["F","F"],["F","T"],["F","F"],["F","T"],["F","F"],["F","T"],["F","F"],["F","T"],["F","F"]],"trace_kripke":[["\u22a5","\u22a5"],["\u22a5","\u22a5"],["\u22a5","\u22a5"],["\u22a5","\u22a5"],["\u22a5","\u22a5"],["\u22a5","\u22a5"],["\u22a5","\u22a5"],["\u22a5","\u22a5"],["\u22a5","\u22a5"]],"kripke_fixed_point":["\u22a5","\u22a5"],"kripke_converge_step":0},{"id":"paradoxical","title":"Paradoxical 3-cycle (Liar)","equations":["x = \u00acz","y = x","z = y"],"vars":["x","y","z"],"expected_regime":"paradoxical (0 classical FPs, Kripke fixes at (\u22a5,\u22a5,\u22a5))","classical_fixed_points":[],"classical_fp_count":0,"classical_oscillates_from_all_F":true,"trace_classical":[["F","F","F"],["T","F","F"],["T","T","F"],["T","T","T"],["F","T","T"],["F","F","T"],["F","F","F"],["T","F","F"],["T","T","F"]],"trace_kripke":[["\u22a5","\u22a5","\u22a5"],["\u22a5","\u22a5","\u22a5"],["\u22a5","\u22a5","\u22a5"],["\u22a5","\u22a5","\u22a5"],["\u22a5","\u22a5","\u22a5"],["\u22a5","\u22a5","\u22a5"],["\u22a5","\u22a5","\u22a5"],["\u22a5","\u22a5","\u22a5"],["\u22a5","\u22a5","\u22a5"]],"kripke_fixed_point":["\u22a5","\u22a5","\u22a5"],"kripke_converge_step":0}]},"random_init_floors":{"d_list":[16,32,64,128,256],"untrained_raw_all":[0.4882895798759994,0.44111189772101833,0.5675142004351872,0.45577347401444,0.5436756364635309],"untrained_raw_nodc":[0.5379132931531354,0.4662602715215533,0.5748480611642661,0.49391315748359477,0.5803183853787036],"untrained_matched_minus_mismatched":[0.0007644344606182463,0.0023499780425048633,0.009089179986674911,-0.00039408562465637065,0.002215264557136387],"trained_raw_all":[0.9646596483150597,0.9671792640498574,0.9722901508666822,0.9731216427941689,0.9717578671568771],"trained_raw_nodc":[0.9674449976124037,0.9739769532620248,0.9766764314917774,0.9749283130841899,0.9757753527329176],"trained_matched_minus_mismatched":[0.6311479660207473,0.6333563584528642,0.6303057899513669,0.6419148228662431,0.6609905639595948],"untrained_pr_ratio":[0.27606244613802877,0.1666626352723261,0.09123777945081296,0.05041174921349345,0.02617554585978968],"structured_pr_ratio":[0.18589764203307654,0.09342230861352283,0.053375288515914644,0.027216412241780053,0.01351114540620274]},"slot_fragmentation":{"d_total":128,"k_list":[1,2,4,8,16],"L_list":[2,4,8,12,16,24],"by_k":{"1":{"k":1,"d_s":128,"attention_maps_per_layer":1,"acc_single_slot":[1.0,1.0,0.9666666666666667,0.8666666666666667,0.8333333333333334,0.7],"acc_oracle_split":[1.0,1.0,0.95,0.9333333333333333,0.8,0.7],"gpt2_layer_params":196608,"optA_layer_params":196608,"optA_ffn_params":131072,"optA_routing_and_gate_params":49152,"optA_routing_share":0.25},"2":{"k":2,"d_s":64,"attention_maps_per_layer":4,"acc_single_slot":[1.0,0.9833333333333333,0.8833333333333333,0.6,0.4666666666666667,0.4166666666666667],"acc_oracle_split":[1.0,1.0,1.0,0.9166666666666666,0.8,0.85],"gpt2_layer_params":196608,"optA_layer_params":122880,"optA_ffn_params":65536,"optA_routing_and_gate_params":49152,"optA_routing_share":0.4},"4":{"k":4,"d_s":32,"attention_maps_per_layer":16,"acc_single_slot":[1.0,0.9,0.6,0.4,0.3333333333333333,0.3333333333333333],"acc_oracle_split":[1.0,1.0,1.0,0.9166666666666666,0.8,0.75],"gpt2_layer_params":196608,"optA_layer_params":86016,"optA_ffn_params":32768,"optA_routing_and_gate_params":49152,"optA_routing_share":0.5714285714285714},"8":{"k":8,"d_s":16,"attention_maps_per_layer":64,"acc_single_slot":[0.9666666666666667,0.7,0.4166666666666667,0.25,0.23333333333333334,0.13333333333333333],"acc_oracle_split":[1.0,1.0,1.0,0.9333333333333333,0.9666666666666667,0.7166666666666667],"gpt2_layer_params":196608,"optA_layer_params":67584,"optA_ffn_params":16384,"optA_routing_and_gate_params":49152,"optA_routing_share":0.7272727272727273},"16":{"k":16,"d_s":8,"attention_maps_per_layer":256,"acc_single_slot":[0.6833333333333333,0.36666666666666664,0.16666666666666666,0.2,0.13333333333333333,0.16666666666666666],"acc_oracle_split":[1.0,1.0,1.0,1.0,1.0,0.6833333333333333],"gpt2_layer_params":196608,"optA_layer_params":58368,"optA_ffn_params":8192,"optA_routing_and_gate_params":49152,"optA_routing_share":0.8421052631578947}}}};
+
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function colors() {
+  return {
+    bg: cssVar('--surface'),
+    grid: cssVar('--border'),
+    text: cssVar('--text'),
+    muted: cssVar('--muted'),
+    blue: cssVar('--accent'),
+    teal: cssVar('--teal'),
+    coral: cssVar('--coral'),
+    amber: cssVar('--amber'),
+    purple: cssVar('--purple'),
+  };
+}
+
+function prepCanvas(id) {
+  const cv = document.getElementById(id);
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  const rect = cv.getBoundingClientRect();
+  const w = Math.max(320, rect.width || 560);
+  const h = Math.max(200, rect.height || 300);
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+
+function drawAxes(ctx, pad, w, h, xTicks, yMin, yMax, yTicks, xLabel, yLabel) {
+  const c = colors();
+  const pw = w - pad.l - pad.r;
+  const ph = h - pad.t - pad.b;
+
+  ctx.strokeStyle = c.grid;
+  ctx.lineWidth = 1;
+  ctx.font = '11px ui-monospace, Consolas, monospace';
+  ctx.fillStyle = c.muted;
+
+  for (const yt of yTicks) {
+    const y = pad.t + ph * (1 - (yt - yMin) / (yMax - yMin));
+    ctx.beginPath();
+    ctx.moveTo(pad.l, y);
+    ctx.lineTo(pad.l + pw, y);
+    ctx.stroke();
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(typeof yt === 'number' ? yt.toFixed(Math.abs(yt) < 10 && yt % 1 !== 0 ? 2 : 0) : yt, pad.l - 7, y);
+  }
+
+  ctx.strokeStyle = c.muted;
+  ctx.beginPath();
+  ctx.moveTo(pad.l, pad.t);
+  ctx.lineTo(pad.l, pad.t + ph);
+  ctx.lineTo(pad.l + pw, pad.t + ph);
+  ctx.stroke();
+
+  if (xTicks && xTicks.length) {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    xTicks.forEach((tk, idx) => {
+      const x = xTicks.length === 1 ? pad.l + pw / 2 : pad.l + (pw * idx) / (xTicks.length - 1);
+      ctx.fillText(String(tk), x, pad.t + ph + 6);
+    });
+  }
+
+  if (xLabel) {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(xLabel, pad.l + pw / 2, h - 2);
+  }
+  if (yLabel) {
+    ctx.save();
+    ctx.translate(13, pad.t + ph / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(yLabel, 0, 0);
+    ctx.restore();
+  }
+  return { pw, ph };
+}
+
+function drawLineSeries(ctx, pad, pw, ph, ys, yMin, yMax, color, dashed = false, marker = true) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.2;
+  if (dashed) ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ys.forEach((v, i) => {
+    const x = ys.length === 1 ? pad.l + pw / 2 : pad.l + (pw * i) / (ys.length - 1);
+    const y = pad.t + ph * (1 - (v - yMin) / (yMax - yMin));
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if (marker) {
+    ys.forEach((v, i) => {
+      const x = ys.length === 1 ? pad.l + pw / 2 : pad.l + (pw * i) / (ys.length - 1);
+      const y = pad.t + ph * (1 - (v - yMin) / (yMax - yMin));
+      ctx.beginPath();
+      ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+  ctx.restore();
+}
+
+function setLegend(id, items) {
+  document.getElementById(id).innerHTML = items.map(
+    it => `<span class="leg-item"><span class="swatch" style="background:${it.color}"></span>${it.label}</span>`
+  ).join('');
+}
+
+// --- Top stat strip ---
+function renderTopStats() {
+  const b64 = DATA.binding_capacity.curves['64'];
+  const iL8 = DATA.binding_capacity.L_list.indexOf(8);
+  const err = DATA.subtractive_attention.safer_vs_2head_max_err.toExponential(2);
+  const uDelta = DATA.random_init_floors.untrained_matched_minus_mismatched[2];
+  const tDelta = DATA.random_init_floors.trained_matched_minus_mismatched[2];
+  document.getElementById('top-stats').innerHTML = `
+    <div class="pill">HRR (d=64, L=8): <strong>${(b64.hrr[iL8] * 100).toFixed(1)}%</strong></div>
+    <div class="pill">SAFER &equiv; 2-head err: <strong>${err}</strong></div>
+    <div class="pill">Walsh floor (untrained &rarr; trained): <strong>${uDelta.toFixed(3)} &rarr; +${tDelta.toFixed(3)}</strong></div>
+  `;
+}
+
+// --- 1A. Binding capacity ---
+function renderBinding() {
+  const bc = DATA.binding_capacity;
+  const idx = Number(document.getElementById('s-dh').value);
+  const d = bc.d_list[idx];
+  const cur = bc.curves[String(d)];
+  document.getElementById('o-dh').textContent = String(d);
+  document.getElementById('o-tpr-sq').textContent = `${cur.d_tpr_matched} (${cur.d_tpr_matched ** 2} scalars)`;
+
+  const { ctx, w, h } = prepCanvas('c-binding');
+  const pad = { l: 48, r: 16, t: 14, b: 40 };
+  const { pw, ph } = drawAxes(ctx, pad, w, h, bc.L_list, 0, 1.05, [0, 0.25, 0.5, 0.75, 1.0], 'Superposed role-filler pairs (L)', 'Top-1 accuracy');
+  const c = colors();
+
+  drawLineSeries(ctx, pad, pw, ph, cur.tpr_same_d, 0, 1.05, c.purple, false);
+  drawLineSeries(ctx, pad, pw, ph, cur.hrr, 0, 1.05, c.blue, false);
+  drawLineSeries(ctx, pad, pw, ph, cur.hiratani_theory, 0, 1.05, c.teal, true, false);
+  drawLineSeries(ctx, pad, pw, ph, cur.tpr_matched_state, 0, 1.05, c.amber, false);
+  drawLineSeries(ctx, pad, pw, ph, cur.additive, 0, 1.05, c.coral, false);
+
+  setLegend('leg-binding', [
+    { color: c.purple, label: `TPR same d_h=${d} (state ${d * d})` },
+    { color: c.blue, label: `HRR (state ${d})` },
+    { color: c.teal, label: 'Hiratani–Sompolinsky theory (dashed)' },
+    { color: c.amber, label: `TPR matched state (d=${cur.d_tpr_matched})` },
+    { color: c.coral, label: 'Additive unbound' },
+  ]);
+}
+
+// --- 1B. Belief revision ---
+function renderRevision() {
+  const rev = DATA.belief_revision;
+  const mode = document.getElementById('sel-rev-mode').value;
+  const slider = document.getElementById('s-rev');
+  const grid = mode === 'prism_tanh' ? rev.g_grid : (mode === 'global_decay' ? rev.lam_grid : rev.beta_grid);
+  const sym = mode === 'prism_tanh' ? 'g' : (mode === 'global_decay' ? 'λ' : 'β');
+  document.getElementById('lbl-rev-param').textContent = sym;
+  const pIdx = Math.min(grid.length - 1, Number(slider.value));
+  const pVal = grid[pIdx];
+  document.getElementById('o-rev').textContent = pVal.toFixed(2);
+
+  const series = rev[mode];
+  const { ctx, w, h } = prepCanvas('c-revision');
+  const pad = { l: 48, r: 16, t: 14, b: 40 };
+  const xTicks = [grid[0], grid[5], grid[10], grid[15], grid[20]].map(v => v.toFixed(1));
+  const { pw, ph } = drawAxes(ctx, pad, w, h, xTicks, -1.0, 1.05, [-1.0, -0.5, 0.0, 0.5, 1.0], `Parameter ${sym}`, 'Cosine similarity');
+  const c = colors();
+
+  // Zero line
+  const y0 = pad.t + ph * (1 - (0 - (-1.0)) / 2.05);
+  ctx.strokeStyle = c.muted;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(pad.l, y0); ctx.lineTo(pad.l + pw, y0); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Vertical cursor at selected parameter
+  const xCur = pad.l + (pw * pIdx) / (grid.length - 1);
+  ctx.strokeStyle = c.blue;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(xCur, pad.t); ctx.lineTo(xCur, pad.t + ph); ctx.stroke();
+
+  drawLineSeries(ctx, pad, pw, ph, series.cos_new, -1.0, 1.05, c.teal, false, false);
+  drawLineSeries(ctx, pad, pw, ph, series.cos_old, -1.0, 1.05, c.coral, false, false);
+  drawLineSeries(ctx, pad, pw, ph, series.cos_bg, -1.0, 1.05, c.blue, true, false);
+
+  setLegend('leg-revision', [
+    { color: c.teal, label: 'cos(q, v_new) — target belief' },
+    { color: c.coral, label: 'cos(q, v_old) — defeated belief ghost' },
+    { color: c.blue, label: 'Background roles preserved (dashed)' },
+  ]);
+
+  const cn = series.cos_new[pIdx], co = series.cos_old[pIdx], cb = series.cos_bg[pIdx];
+  document.getElementById('kpi-revision').innerHTML = `
+    <div class="kpi"><div class="lbl">New belief cos(q, v_new)</div><div class="val" style="color:${c.teal}">${cn.toFixed(3)}</div></div>
+    <div class="kpi"><div class="lbl">Old ghost cos(q, v_old)</div><div class="val" style="color:${c.coral}">${co.toFixed(3)}</div></div>
+    <div class="kpi"><div class="lbl">Background roles preserved</div><div class="val" style="color:${c.blue}">${cb.toFixed(3)}</div></div>
+  `;
+}
+
+// --- 1C. Retrieval profile ---
+function renderProfile() {
+  const prof = DATA.binding_capacity.sample_profiles;
+  const key = document.getElementById('sel-profile').value;
+  const scores = prof[key];
+  const { ctx, w, h } = prepCanvas('c-profile');
+  const pad = { l: 48, r: 16, t: 14, b: 36 };
+  const minV = Math.min(-0.6, ...scores) - 0.1;
+  const maxV = Math.max(1.1, ...scores) + 0.1;
+  const ticks = [minV, 0, maxV / 2, maxV].map(v => Number(v.toFixed(2)));
+  const { pw, ph } = drawAxes(ctx, pad, w, h, scores.map((_, i) => i), minV, maxV, ticks, 'Vocab atom index (0 = target, 1..7 = other bound roles, 8..19 = unbound)', 'Dot score');
+  const c = colors();
+  const y0 = pad.t + ph * (1 - (0 - minV) / (maxV - minV));
+  const bw = (pw / scores.length) * 0.72;
+
+  scores.forEach((v, i) => {
+    const cx = pad.l + (pw * (i + 0.5)) / scores.length;
+    const yv = pad.t + ph * (1 - (v - minV) / (maxV - minV));
+    ctx.fillStyle = i === 0 ? c.teal : (i < prof.L ? c.amber : c.muted);
+    ctx.fillRect(cx - bw / 2, Math.min(y0, yv), bw, Math.abs(yv - y0));
+  });
+
+  setLegend('leg-profile', [
+    { color: c.teal, label: 'Target filler (atom 0)' },
+    { color: c.amber, label: 'Fillers bound to other roles (1–7)' },
+    { color: c.muted, label: 'Unbound vocab atoms (8–19)' },
+  ]);
+}
+
+// --- 2A. Subtractive attention ---
+function renderSubAttn() {
+  const sa = DATA.subtractive_attention;
+  const idx = Number(document.getElementById('s-lam').value);
+  const lam = sa.lam_grid[idx];
+  document.getElementById('o-lam').textContent = lam.toFixed(2);
+
+  const wEff = sa.diff_weights_by_lam[idx];
+  const { ctx, w, h } = prepCanvas('c-subattn');
+  const pad = { l: 48, r: 16, t: 16, b: 44 };
+  const shortLabels = ['Tgt', 'Neg', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8'];
+  const { pw, ph } = drawAxes(ctx, pad, w, h, shortLabels, -0.35, 0.45, [-0.3, -0.15, 0, 0.15, 0.3, 0.45], 'Token position', 'Effective weight');
+  const c = colors();
+  const y0 = pad.t + ph * (1 - (0 - (-0.35)) / 0.8);
+  const step = pw / wEff.length;
+  const bw = step * 0.32;
+
+  sa.alpha.forEach((a, i) => {
+    const cx = pad.l + step * (i + 0.5);
+    // alpha bar (left)
+    const ya = pad.t + ph * (1 - (a - (-0.35)) / 0.8);
+    ctx.fillStyle = c.muted;
+    ctx.fillRect(cx - bw - 1, Math.min(y0, ya), bw, Math.abs(ya - y0));
+    // alpha - lam * beta bar (right)
+    const ye = pad.t + ph * (1 - (wEff[i] - (-0.35)) / 0.8);
+    ctx.fillStyle = i === 0 ? c.teal : (i === 1 ? c.coral : c.blue);
+    ctx.fillRect(cx + 1, Math.min(y0, ye), bw, Math.abs(ye - y0));
+  });
+
+  const stdDist = sa.distractor_mass_l1[0];
+  const curDist = sa.distractor_mass_l1[idx];
+  setLegend('leg-subattn', [
+    { color: c.muted, label: 'Standard softmax α (left bar)' },
+    { color: c.teal, label: 'Target (α − λβ)' },
+    { color: c.coral, label: 'Mismatch / Neg (α − λβ)' },
+    { color: c.blue, label: 'Distractors (α − λβ)' },
+  ]);
+  document.getElementById('kpi-subattn').innerHTML = `
+    <div class="kpi"><div class="lbl">Target weight</div><div class="val" style="color:${c.teal}">${sa.target_weight[idx].toFixed(3)}</div></div>
+    <div class="kpi"><div class="lbl">Mismatch weight</div><div class="val" style="color:${c.coral}">${sa.mismatch_weight[idx].toFixed(3)}</div></div>
+    <div class="kpi"><div class="lbl">Distractor L1 (vs std ${stdDist.toFixed(2)})</div><div class="val" style="color:${c.blue}">${curDist.toFixed(3)}</div></div>
+    <div class="kpi"><div class="lbl">SAFER &minus; 2-head max err</div><div class="val">${sa.safer_vs_2head_max_err.toExponential(1)}</div></div>
+  `;
+}
+
+// --- 2B. Gate gradients ---
+function renderGateGrad() {
+  const gg = DATA.gate_gradients;
+  const axis = document.getElementById('sel-gate-axis').value;
+  const { ctx, w, h } = prepCanvas('c-gategrad');
+  const pad = { l: 48, r: 16, t: 14, b: 40 };
+  const c = colors();
+
+  if (axis === 'scale') {
+    const xs = gg.init_scales.map(s => String(s));
+    const { pw, ph } = drawAxes(ctx, pad, w, h, xs, 0, 1.08, [0, 0.25, 0.5, 0.75, 1.0], 'Gate weight init std σ_g (bias b = 0)', '||∂L/∂U|| / ||∂L/∂Out||');
+    drawLineSeries(ctx, pad, pw, ph, xs.map(() => 1.0), 0, 1.08, c.muted, true, false);
+    drawLineSeries(ctx, pad, pw, ph, gg.sigmoid_ratio_vs_scale, 0, 1.08, c.teal, false);
+    drawLineSeries(ctx, pad, pw, ph, gg.tanh_ratio_vs_scale, 0, 1.08, c.coral, false);
+  } else {
+    const xs = gg.bias_grid.map(b => b.toFixed(1));
+    const { pw, ph } = drawAxes(ctx, pad, w, h, xs.filter((_, i) => i % 2 === 0), 0, 1.08, [0, 0.25, 0.5, 0.75, 1.0], 'Gate bias b_g (at σ_g = 0.02)', '||∂L/∂U|| / ||∂L/∂Out||');
+    drawLineSeries(ctx, pad, pw, ph, gg.bias_grid.map(() => 1.0), 0, 1.08, c.muted, true, false);
+    drawLineSeries(ctx, pad, pw, ph, gg.sigmoid_ratio_vs_bias, 0, 1.08, c.teal, false);
+    drawLineSeries(ctx, pad, pw, ph, gg.tanh_ratio_vs_bias, 0, 1.08, c.coral, false);
+  }
+
+  const i002 = gg.init_scales.indexOf(0.02);
+  setLegend('leg-gategrad', [
+    { color: c.muted, label: 'Standard residual (1.00, dashed)' },
+    { color: c.teal, label: 'Sigmoid gate' },
+    { color: c.coral, label: 'PRISM tanh gate' },
+  ]);
+  document.getElementById('kpi-gategrad').innerHTML = `
+    <div class="kpi"><div class="lbl">tanh grad @ σ=0.02, b=0</div><div class="val" style="color:${c.coral}">${(gg.tanh_ratio_vs_scale[i002] * 100).toFixed(1)}%</div></div>
+    <div class="kpi"><div class="lbl">sigmoid grad @ σ=0.02, b=0</div><div class="val" style="color:${c.teal}">${(gg.sigmoid_ratio_vs_scale[i002] * 100).toFixed(1)}%</div></div>
+    <div class="kpi"><div class="lbl">Linear layer sign split (+/-)</div><div class="val">${(gg.linear_pos_frac * 100).toFixed(1)}% / ${(gg.linear_neg_frac * 100).toFixed(1)}%</div></div>
+  `;
+}
+
+// --- 3A. Walsh-Hadamard ---
+function initFormulaSelect() {
+  const sel = document.getElementById('sel-formula');
+  DATA.walsh_spectra.formulas.forEach((f, i) => {
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = f.title;
+    sel.appendChild(opt);
+  });
+  sel.value = '2'; // p -> q default
+}
+
+function renderWalsh() {
+  const ws = DATA.walsh_spectra;
+  const f = ws.formulas[Number(document.getElementById('sel-formula').value)];
+  const { ctx, w, h } = prepCanvas('c-walsh');
+  const pad = { l: 48, r: 16, t: 16, b: 48 };
+  const { pw, ph } = drawAxes(ctx, pad, w, h, ws.subset_labels, -1.05, 1.05, [-1.0, -0.5, 0.0, 0.5, 1.0], 'Walsh character subset S (grouped by degree |S|)', 'Coefficient f̂(S)');
+  const c = colors();
+  const degColors = [c.muted, c.blue, c.teal, c.amber, c.purple, c.coral];
+
+  const y0 = pad.t + ph * 0.5;
+  const bw = (pw / 32) * 0.72;
+  f.coeffs.forEach((val, i) => {
+    const cx = pad.l + (pw * (i + 0.5)) / 32;
+    const yv = pad.t + ph * (1 - (val + 1.05) / 2.1);
+    ctx.fillStyle = degColors[ws.subset_degrees[i]];
+    ctx.fillRect(cx - bw / 2, Math.min(y0, yv), bw, Math.abs(yv - y0));
+  });
+
+  document.getElementById('kpi-walsh').innerHTML = `
+    <div class="kpi"><div class="lbl">True fraction</div><div class="val">${(f.true_frac * 100).toFixed(1)}%</div></div>
+    <div class="kpi"><div class="lbl">DC bias f̂(∅)</div><div class="val">${f.dc_coeff >= 0 ? '+' : ''}${f.dc_coeff.toFixed(3)}</div></div>
+    <div class="kpi"><div class="lbl">Degree centroid (no DC)</div><div class="val">${f.degree_centroid.toFixed(2)}</div></div>
+    <div class="kpi"><div class="lbl">Spectral entropy</div><div class="val">${f.spectral_entropy_bits.toFixed(2)} bits</div></div>
+    <div class="kpi"><div class="lbl">Non-zero characters</div><div class="val">${f.nonzero_chars} / 32</div></div>
+  `;
+}
+
+// --- 3B. Krohn-Rhodes ---
+function renderKrohnRhodes() {
+  const kr = DATA.krohn_rhodes;
+  const kIdx = Number(document.getElementById('s-klen').value);
+  const kVal = kr.k_values[kIdx];
+  document.getElementById('o-klen').textContent = String(kVal);
+
+  const { ctx, w, h } = prepCanvas('c-kr');
+  const pad = { l: 48, r: 16, t: 14, b: 40 };
+  const { pw, ph } = drawAxes(ctx, pad, w, h, kr.k_values, 0, 66, [0, 8, 16, 32, 64], 'Word length k', 'Depth / Steps');
+  const c = colors();
+
+  const xCur = pad.l + (pw * kIdx) / (kr.k_values.length - 1);
+  ctx.strokeStyle = c.blue;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(xCur, pad.t); ctx.lineTo(xCur, pad.t + ph); ctx.stroke();
+
+  drawLineSeries(ctx, pad, pw, ph, kr.k_values, 0, 66, c.muted, true); // O(k) sequential
+  drawLineSeries(ctx, pad, pw, ph, kr.ladder[5].parallel_depths, 0, 66, c.coral, false); // S5 / A5 log k
+  drawLineSeries(ctx, pad, pw, ph, kr.ladder[3].parallel_depths, 0, 66, c.teal, false);  // F20 TC0
+  drawLineSeries(ctx, pad, pw, ph, kr.ladder[0].parallel_depths, 0, 66, c.blue, false);  // R0 AC0
+
+  setLegend('leg-kr', [
+    { color: c.muted, label: 'Sequential O(k) steps (dashed)' },
+    { color: c.coral, label: 'A5 / S5 parallel depth Ω(log k)' },
+    { color: c.teal, label: 'F20 solvable TC⁰ depth' },
+    { color: c.blue, label: 'R0 aperiodic AC⁰ depth' },
+  ]);
+
+  const tbl = document.getElementById('tbl-kr');
+  tbl.innerHTML = `
+    <thead><tr><th>Group</th><th>Order</th><th>Derived series</th><th>Class</th><th>Parallel @ k=${kVal}</th></tr></thead>
+    <tbody>
+      ${kr.ladder.map(g => `
+        <tr>
+          <td><strong>${g.name}</strong></td>
+          <td class="mono">${g.order}</td>
+          <td class="mono">[${g.derived_series.join(' &rarr; ')}]</td>
+          <td>${g.circuit_class}</td>
+          <td class="mono">${g.parallel_depths[kIdx]}</td>
+        </tr>`).join('')}
+    </tbody>
+  `;
+}
+
+// --- 3C. Kripke ---
+function initKripkeSelect() {
+  const sel = document.getElementById('sel-kripke');
+  DATA.kripke.systems.forEach((s, i) => {
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = s.title;
+    sel.appendChild(opt);
+  });
+  sel.value = '1'; // Mutual negation counterexample default
+}
+
+function cellClass(sym) {
+  return sym === 'T' ? 'cell-T' : (sym === 'F' ? 'cell-F' : 'cell-U');
+}
+
+function renderKripke() {
+  const sys = DATA.kripke.systems[Number(document.getElementById('sel-kripke').value)];
+  const step = Number(document.getElementById('s-kstep').value);
+  document.getElementById('o-kstep').textContent = String(step);
+
+  const fps = sys.classical_fixed_points.length
+    ? sys.classical_fixed_points.map(fp => `(${fp.join(',')})`).join(', ')
+    : 'none';
+
+  document.getElementById('kripke-meta').innerHTML =
+    `<strong>Equations:</strong> <code>${sys.equations.join(' ; ')}</code> &nbsp;|&nbsp; ` +
+    `<strong>Classical FPs (${sys.classical_fp_count}):</strong> <code>${fps}</code> &nbsp;|&nbsp; ` +
+    `<strong>Regime:</strong> ${sys.expected_regime}`;
+
+  function buildTrace(title, trace) {
+    return `<div>
+      <div style="font-weight:600;font-size:0.84rem;margin-bottom:4px;">${title}</div>
+      <table class="trace-table">
+        <thead><tr><th>t</th>${sys.vars.map(v => `<th>${v}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${trace.map((row, t) => `
+            <tr class="${t === step ? 'row-active' : ''}">
+              <td>${t}</td>
+              ${row.map(s => `<td class="${cellClass(s)}">${s}</td>`).join('')}
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  }
+
+  document.getElementById('kripke-tables').innerHTML =
+    buildTrace('Classical sync (from all-F)', sys.trace_classical) +
+    buildTrace('Kripke Kleene (from all-⊥)', sys.trace_kripke);
+}
+
+// --- 4A. Random-init floors ---
+function renderFloors() {
+  const fl = DATA.random_init_floors;
+  const { ctx, w, h } = prepCanvas('c-floors');
+  const pad = { l: 48, r: 16, t: 16, b: 40 };
+  const { pw, ph } = drawAxes(ctx, pad, w, h, fl.d_list, -0.08, 1.05, [0.0, 0.25, 0.5, 0.75, 1.0], 'Hidden width d', 'Cross-seed Walsh cosine');
+  const c = colors();
+
+  drawLineSeries(ctx, pad, pw, ph, fl.untrained_raw_all, -0.08, 1.05, c.coral, true);
+  drawLineSeries(ctx, pad, pw, ph, fl.untrained_raw_nodc, -0.08, 1.05, c.amber, true);
+  drawLineSeries(ctx, pad, pw, ph, fl.trained_matched_minus_mismatched, -0.08, 1.05, c.teal, false);
+  drawLineSeries(ctx, pad, pw, ph, fl.untrained_matched_minus_mismatched, -0.08, 1.05, c.blue, false);
+
+  setLegend('leg-floors', [
+    { color: c.coral, label: 'Untrained raw Walsh cosine (with DC) — FALSE ALARM' },
+    { color: c.amber, label: 'Untrained raw cosine (no DC) — STILL HIGH' },
+    { color: c.teal, label: 'Trained matched − mismatched (calibrated signal)' },
+    { color: c.blue, label: 'Untrained matched − mismatched (flat ~0.00 floor)' },
+  ]);
+}
+
+// --- 4B. Slot fragmentation ---
+function renderFrag() {
+  const sf = DATA.slot_fragmentation;
+  const kIdx = Number(document.getElementById('s-kslots').value);
+  const k = sf.k_list[kIdx];
+  const entry = sf.by_k[String(k)];
+  const full = sf.by_k['1'];
+  document.getElementById('o-kslots').textContent = `${k} (d_s = ${entry.d_s})`;
+
+  const { ctx, w, h } = prepCanvas('c-frag');
+  const pad = { l: 48, r: 16, t: 14, b: 40 };
+  const { pw, ph } = drawAxes(ctx, pad, w, h, sf.L_list, 0, 1.05, [0, 0.25, 0.5, 0.75, 1.0], 'Total bound pairs L (at fixed d_total = 128)', 'Top-1 accuracy');
+  const c = colors();
+
+  drawLineSeries(ctx, pad, pw, ph, full.acc_single_slot, 0, 1.05, c.blue, true);
+  drawLineSeries(ctx, pad, pw, ph, entry.acc_oracle_split, 0, 1.05, c.teal, false);
+  drawLineSeries(ctx, pad, pw, ph, entry.acc_single_slot, 0, 1.05, c.coral, false);
+
+  setLegend('leg-frag', [
+    { color: c.blue, label: 'Full stream k=1, d_s=128 (dashed)' },
+    { color: c.teal, label: `Oracle-routed k=${k} slots (ceil(L/${k}) per slot)` },
+    { color: c.coral, label: `Single-slot collision (all L in d_s=${entry.d_s})` },
+  ]);
+
+  document.getElementById('kpi-frag').innerHTML = `
+    <div class="kpi"><div class="lbl">Attention maps / layer (k&sup2;)</div><div class="val" style="color:${c.coral}">${entry.attention_maps_per_layer}</div></div>
+    <div class="kpi"><div class="lbl">Option A routing + gate share</div><div class="val" style="color:${c.amber}">${(entry.optA_routing_share * 100).toFixed(1)}%</div></div>
+    <div class="kpi"><div class="lbl">Option A FFN params (vs GPT-2)</div><div class="val">${entry.optA_ffn_params.toLocaleString()} / ${(8 * sf.d_total * sf.d_total).toLocaleString()}</div></div>
+  `;
+}
+
+function renderActiveTab() {
+  const active = document.querySelector('.panel.active').id;
+  if (active === 'tab-1') { renderBinding(); renderRevision(); renderProfile(); }
+  else if (active === 'tab-2') { renderSubAttn(); renderGateGrad(); }
+  else if (active === 'tab-3') { renderWalsh(); renderKrohnRhodes(); renderKripke(); }
+  else if (active === 'tab-4') { renderFloors(); renderFrag(); }
+}
+
+// Tab switching + keyboard navigation
+const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+tabBtns.forEach((btn, idx) => {
+  btn.addEventListener('click', () => {
+    tabBtns.forEach(b => b.setAttribute('aria-selected', 'false'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.setAttribute('aria-selected', 'true');
+    document.getElementById(btn.getAttribute('aria-controls')).classList.add('active');
+    renderActiveTab();
+  });
+  btn.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') tabBtns[(idx + 1) % tabBtns.length].click();
+    if (e.key === 'ArrowLeft') tabBtns[(idx - 1 + tabBtns.length) % tabBtns.length].click();
+  });
+});
+
+// Wire controls
+document.getElementById('s-dh').addEventListener('input', renderBinding);
+document.getElementById('sel-rev-mode').addEventListener('change', () => {
+  const mode = document.getElementById('sel-rev-mode').value;
+  document.getElementById('s-rev').value = mode === 'delta_rule' ? '10' : (mode === 'prism_tanh' ? '0' : '10');
+  renderRevision();
+});
+document.getElementById('s-rev').addEventListener('input', renderRevision);
+document.getElementById('sel-profile').addEventListener('change', renderProfile);
+document.getElementById('s-lam').addEventListener('input', renderSubAttn);
+document.getElementById('sel-gate-axis').addEventListener('change', renderGateGrad);
+document.getElementById('sel-formula').addEventListener('change', renderWalsh);
+document.getElementById('s-klen').addEventListener('input', renderKrohnRhodes);
+document.getElementById('sel-kripke').addEventListener('change', renderKripke);
+document.getElementById('s-kstep').addEventListener('input', renderKripke);
+document.getElementById('s-kslots').addEventListener('input', renderFrag);
+
+window.addEventListener('resize', renderActiveTab);
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderActiveTab);
+
+// Initial render
+initFormulaSelect();
+initKripkeSelect();
+renderTopStats();
+renderActiveTab();
+</script>
+</body>
+</html>
