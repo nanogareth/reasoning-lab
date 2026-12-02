@@ -1,0 +1,10 @@
+schema: portfolio/project@1
+id: reasoning-lab
+name: "Reasoning lab"
+aliases: []
+partition: personal
+domain: professional
+owner: gareth
+kinds: [research, code]
+status: active
+summary: "Clean-slate small-model research lab"
