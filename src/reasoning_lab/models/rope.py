@@ -31,7 +31,8 @@ class RoPE(nn.Module):
         L = x.shape[-2]
         need = offset + L
         if self.cos.shape[0] < need or self.cos.device != x.device or self.cos.dtype != x.dtype:
-            self._build_cache(max(need, self.cos.shape[0] * 2 if self.cos.numel() else need), x.device, x.dtype)
+            new_len = max(need, self.cos.shape[0] * 2) if self.cos.shape[0] < need else self.cos.shape[0]
+            self._build_cache(new_len, x.device, x.dtype)
         cos = self.cos[offset:need][None, None]  # [1, 1, L, d/2]
         sin = self.sin[offset:need][None, None]
         x1, x2 = x[..., 0::2], x[..., 1::2]

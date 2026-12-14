@@ -13,6 +13,7 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 train = ["torch>=2.3", "numpy>=1.26", "pyyaml>=6"]
+viz = ["matplotlib>=3.9", "ipykernel>=6.29", "nbformat>=5.10"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
