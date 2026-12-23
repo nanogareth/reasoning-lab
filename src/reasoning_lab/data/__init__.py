@@ -1,1 +1,41 @@
 """Pure-Python task generators and fast tensor caching."""
+
+from .horn_graph import (
+    HornGraphConfig,
+    HornGraphDataset,
+    HornGraphExample,
+    TOK_EDGE,
+    TOK_FALSE,
+    TOK_NONE,
+    TOK_QUERY,
+    TOK_SEP,
+    TOK_TRUE,
+    degree_summary,
+    format_prompt,
+    generate_dataset,
+    is_reachable,
+    make_counterfactual,
+    shortest_path,
+    verify_counterfactual,
+    vocab_tokens,
+)
+
+__all__ = [
+    "HornGraphConfig",
+    "HornGraphDataset",
+    "HornGraphExample",
+    "TOK_EDGE",
+    "TOK_FALSE",
+    "TOK_NONE",
+    "TOK_QUERY",
+    "TOK_SEP",
+    "TOK_TRUE",
+    "degree_summary",
+    "format_prompt",
+    "generate_dataset",
+    "is_reachable",
+    "make_counterfactual",
+    "shortest_path",
+    "verify_counterfactual",
+    "vocab_tokens",
+]
