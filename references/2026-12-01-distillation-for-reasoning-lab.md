@@ -1,8 +1,8 @@
 # Distillation of `latent-logic` for `reasoning-lab`
 
 - Date: 2026-12-01
-- Source repo: `c:\GitHub\latent-logic` (HEAD `a9459b3`)
-- Target repo: `c:\GitHub\reasoning-lab` (`AGENTS.md`, `docs/THESIS.md`, `docs/DECISIONS.md`, `references/PRISM_Implementation_Plan.md`, `references/PRISM_Geometric_Research_Brief.md`, `references/phase1b_review.md`)
+- Source repo: `latent-logic` (HEAD `a9459b3`, companion private research repo)
+- Target repo: `reasoning-lab` (`AGENTS.md`, `docs/THESIS.md`, `docs/DECISIONS.md`, `docs/phase1b_review.md`)
 - Scope checked: design notes, `fable-brief.md`, `fable-review.md`, `EXP-1` through `EXP-3`, Tier 0, Tier 1, and Z2 plans and result reports, `models/binding.py`, and the `reasoning-lab` foundation docs.
 - Not checked: raw checkpoints under `runs/` on the laptop.
 
